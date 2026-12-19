@@ -1,0 +1,122 @@
+import {
+  GlassDialog,
+  GlassDialogClose,
+  GlassDialogContent,
+  GlassDialogDescription,
+  GlassDialogFooter,
+  GlassDialogIcon,
+  GlassDialogTitle,
+  GlassDropdownMenu,
+  GlassDropdownMenuContent,
+  GlassDropdownMenuItem,
+  GlassDropdownMenuSeparator,
+  GlassMenu,
+  GlassMenuCheckboxItem,
+  GlassMenuContent,
+  GlassMenuGroup,
+  GlassMenuItem,
+  GlassMenuLabel,
+  GlassMenuRadioGroup,
+  GlassMenuRadioItem,
+  GlassMenuSeparator,
+  GlassMenuSub,
+  GlassMenuSubContent,
+  GlassMenuSubTrigger,
+  GlassPopover,
+  GlassPopoverClose,
+  GlassPopoverContent,
+  GlassPopoverDescription,
+  GlassPopoverTitle,
+} from '../src/index.rk'
+
+export func popoverStory() Element {
+  return <PopoverStory />
+}
+
+comp PopoverStory() {
+  return <div class="lg-story">
+    <GlassPopover label="Details">
+      <GlassPopoverContent>
+        <GlassPopoverTitle>Delivery</GlassPopoverTitle>
+        <GlassPopoverDescription>Arrives this week.</GlassPopoverDescription>
+        <GlassPopoverClose>Close</GlassPopoverClose>
+      </GlassPopoverContent>
+    </GlassPopover>
+  </div>
+}
+
+export func dialogStory(alert bool = false) Element {
+  return <DialogStory alert={alert} />
+}
+
+comp DialogStory(alert bool = false) {
+  state open = false
+  return <div class="lg-story">
+    <GlassDialog label="Edit profile" bind:open={open} alert={alert}>
+      <GlassDialogContent>
+        <GlassDialogIcon>✦</GlassDialogIcon>
+        <GlassDialogTitle>Profile</GlassDialogTitle>
+        <GlassDialogDescription>Enter the profile name.</GlassDialogDescription>
+        <form method="dialog">
+          <label>Name <input required /></label>
+          <GlassDialogFooter>
+            <GlassDialogClose>Cancel</GlassDialogClose>
+            <GlassDialogClose variant="solid" type="submit" value="saved">Save</GlassDialogClose>
+          </GlassDialogFooter>
+        </form>
+      </GlassDialogContent>
+    </GlassDialog>
+    <output class="lg-story-result">{open ? 'Open' : 'Closed'}</output>
+  </div>
+}
+
+export func menuStory() Element {
+  return <MenuStory />
+}
+
+comp MenuStory() {
+  state selected = ''
+  state checked = false
+  state radio = 'light'
+  return <div class="lg-story">
+    <GlassMenu label="Options">
+      <GlassMenuContent>
+        <GlassMenuGroup>
+          <GlassMenuLabel>View</GlassMenuLabel>
+          <GlassMenuCheckboxItem bind:checked={checked}>Grid</GlassMenuCheckboxItem>
+          <GlassMenuRadioGroup label="Theme">
+            <GlassMenuRadioItem value="light" bind:selected={radio}>Light</GlassMenuRadioItem>
+            <GlassMenuRadioItem value="dark" bind:selected={radio}>Dark</GlassMenuRadioItem>
+          </GlassMenuRadioGroup>
+        </GlassMenuGroup>
+        <GlassMenuSeparator />
+        <GlassMenuSub>
+          <GlassMenuSubTrigger>Export</GlassMenuSubTrigger>
+          <GlassMenuSubContent>
+            <GlassMenuItem onSelect={() => { selected = 'PDF' }} shortcut="P">PDF</GlassMenuItem>
+          </GlassMenuSubContent>
+        </GlassMenuSub>
+        <GlassMenuItem onSelect={() => { selected = 'Reset' }}>Reset</GlassMenuItem>
+      </GlassMenuContent>
+    </GlassMenu>
+    <output class="lg-story-result">{selected}</output>
+  </div>
+}
+
+export func dropdownStory() Element {
+  return <DropdownStory />
+}
+
+comp DropdownStory() {
+  state selected = ''
+  return <div class="lg-story">
+    <GlassDropdownMenu label="Actions">
+      <GlassDropdownMenuContent>
+        <GlassDropdownMenuItem onSelect={() => { selected = 'Copied' }}>Copy</GlassDropdownMenuItem>
+        <GlassDropdownMenuSeparator />
+        <GlassDropdownMenuItem disabled>Delete</GlassDropdownMenuItem>
+      </GlassDropdownMenuContent>
+    </GlassDropdownMenu>
+    <output class="lg-story-result">{selected}</output>
+  </div>
+}

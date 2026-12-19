@@ -1,0 +1,6 @@
+let sequence = 0
+
+export func glassId() string {
+  sequence++
+  return 'liquid-glass-rook-' + String(sequence)
+}

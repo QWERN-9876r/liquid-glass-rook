@@ -1,0 +1,269 @@
+import { glassId } from './ids.rk'
+import { GlassLayer, GlassMaterial, GlassSize } from './layer.rk'
+
+export interface GlassOption {
+  value string
+  label string
+  disabled?bool
+}
+
+export comp RangeSlider(
+  label string,
+  bind value number = 0,
+  min number = 0,
+  max number = 100,
+  step number = 1,
+  onChange ?func(number) = null,
+  size GlassSize = 'md',
+  disabled bool = false,
+  ...attrs
+) {
+  ref control
+  derived ratio = max > min ? Math.min(1, Math.max(0,(value - min) / (max - min))) : 0
+
+  func slide() {
+    value = control.valueAsNumber
+    onChange?.(value)
+  }
+
+  return <label class={'lg-range lg-' + size}>
+    <span>{label}</span>
+    <span class="lg-range-track">
+      <span class="lg-range-glass lg-clear" data-glass-host style:--lg-ratio={ratio}>
+        <GlassLayer pull={false} />
+      </span>
+      <input ref={control} type="range" min={String(min)} max={String(max)} step={String(step)} value={String(value)}
+        disabled={disabled} onInput={slide()} {...attrs} />
+    </span>
+  </label>
+}
+
+export comp Switch(
+  label string,
+  bind checked bool = false,
+  onChange ?func(bool) = null,
+  size GlassSize = 'md',
+  disabled bool = false,
+  ...attrs
+) {
+  ref control
+
+  func change() {
+    checked = control.checked
+    onChange?.(checked)
+  }
+
+  return <label class={'lg-checkbox lg-switch lg-' + size}>
+    <input ref={control} type="checkbox" role="switch" checked={checked} disabled={disabled} onChange={change()} {...attrs} />
+    <span class="lg-switch-track" aria-hidden="true">
+      <span class="lg-switch-knob lg-clear" data-glass-host><GlassLayer pull={false} /></span>
+    </span>
+    {label}
+  </label>
+}
+
+export comp Checkbox(
+  label string,
+  bind checked bool = false,
+  onChange ?func(bool) = null,
+  size GlassSize = 'md',
+  disabled bool = false,
+  ...attrs
+) {
+  ref control
+
+  func change() {
+    checked = control.checked
+    onChange?.(checked)
+  }
+
+  return <label class={'lg-checkbox lg-' + size}>
+    <input ref={control} type="checkbox" checked={checked} disabled={disabled} onChange={change()} {...attrs} />
+    <span class="lg-check-mark lg-clear" data-glass-host aria-hidden="true"><GlassLayer pull={false} />{checked ? '✓' : ''}</span>
+    {label}
+  </label>
+}
+
+export comp GlassSelect(
+  label string,
+  options GlassOption[],
+  bind value string = '',
+  onValueChange ?func(string) = null,
+  placeholder string = '',
+  disabled bool = false,
+  ...attrs
+) {
+  ref control
+
+  func change() {
+    value = control.value
+    onValueChange?.(value)
+  }
+
+  return <label class="lg-field">
+    <span>{label}</span>
+    <span class="lg-field-surface lg-clear" data-glass-host>
+      <GlassLayer pull={false} />
+      <select ref={control} aria-label={label} disabled={disabled} onChange={change()} {...attrs}>
+        {if placeholder != '' { <option value="" disabled selected={value == ''}>{placeholder}</option> }}
+        {for option in options with key option.value {
+            <option value={option.value} disabled={option.disabled ?? false} selected={value == option.value}>{option.label}</option>
+          }}
+      </select>
+    </span>
+  </label>
+}
+
+export comp GlassInput(
+  label string,
+  bind value string = '',
+  onValueChange ?func(string) = null,
+  placeholder string = '',
+  clearable bool = false,
+  clearLabel string = 'Clear',
+  error string = '',
+  disabled bool = false,
+  material GlassMaterial = 'clear',
+  size GlassSize = 'md',
+  start ?Content = null,
+  end ?Content = null,
+  ...attrs
+) {
+  ref control
+  ref message
+
+  mount {
+    if message.id == '' {
+      message.id = glassId()
+    }
+    control.setAttribute('aria-describedby', message.id)
+  }
+
+  func change(next string) {
+    value = next
+    onValueChange?.(value)
+  }
+
+  return <div class={'lg-field lg-' + size}>
+    <label class="lg-field-label">
+      <span>{label}</span>
+      <span class={'lg-field-surface lg-' + material} data-glass-host>
+        <GlassLayer material={material} droplet={!clearable || disabled ? 'none' : value == '' ? 'merged' : 'apart'} swell={false} blur={3} />
+        {start}
+        <input ref={control} value={value} placeholder={placeholder} disabled={disabled} aria-invalid={error != '' ? 'true' : null}
+          onInput={change(control.value)} {...attrs} />
+        {end}
+        {if clearable && !disabled && value != '' {
+            <button type="button" class="lg-clear-input" aria-label={clearLabel} data-glass-drop onClick={change(''); control.focus()}>×</button>
+          }}
+      </span>
+    </label>
+    <span ref={message} class="lg-error" aria-live="polite">{error}</span>
+  </div>
+}
+
+export comp GlassInputError(children Content, shown bool = true) {
+  return <div class="lg-error" role="alert" hidden={!shown}>{children}</div>
+}
+
+func selectedOption(options GlassOption[], value string) string {
+  let first = ''
+  for option in options {
+    if option.disabled != true {
+      if option.value == value {
+        return value
+      }
+      if first == '' {
+        first = option.value
+      }
+    }
+  }
+  return first
+}
+
+export comp GlassTabs(
+  label string,
+  options GlassOption[],
+  bind value string = '',
+  onValueChange ?func(string) = null,
+  size GlassSize = 'md',
+  orientation 'horizontal' | 'vertical' = 'horizontal',
+  ...attrs
+) {
+  ref list
+  derived selected = selectedOption(options, value)
+
+  func choose(next string) {
+    value = next
+    onValueChange?.(next)
+  }
+
+  func navigate(keyboard KeyboardEvent) {
+    const items = Array.from(list.querySelectorAll<HTMLButtonElement>('button:not(:disabled)'))
+    const index = items.findIndex((item) => item == keyboard.target)
+    const previous = orientation == 'horizontal' ? 'ArrowLeft' : 'ArrowUp'
+    const next = orientation == 'horizontal' ? 'ArrowRight' : 'ArrowDown'
+
+    if index < 0 || (keyboard.key != previous && keyboard.key != next && keyboard.key != 'Home' && keyboard.key != 'End') {
+      return
+    }
+
+    keyboard.preventDefault()
+    const offset = keyboard.key == previous ? -1 : 1
+    const at = keyboard.key == 'Home' ? 0 : keyboard.key == 'End' ? items.length - 1 : (index + offset + items.length) % items.length
+
+    items[at]?.focus()
+    items[at]?.click()
+  }
+
+  return <div ref={list} class={'lg-tabs lg-' + size} role="tablist" aria-label={label} aria-orientation={orientation}
+    onKeyDown={navigate(event)} {...attrs}>
+    {for option in options with key option.value {
+        <button type="button" role="tab" class="lg-tab" value={option.value}
+          aria-selected={option.value == selected} tabindex={option.value == selected ? 0 : -1}
+          disabled={option.disabled ?? false} onClick={choose(option.value)}>
+          {option.label}
+        </button>
+      }}
+    <GlassLens value={selected} orientation={orientation} />
+  </div>
+}
+
+export comp GlassLens(value string, orientation 'horizontal' | 'vertical' = 'horizontal') {
+  ref lens
+
+  func place() {
+    const host = lens.parentElement
+    const selected = host?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
+    if selected == null {
+      lens.hidden = true
+      return
+    }
+
+    lens.hidden = false
+    lens.style.translate = `${selected.offsetLeft}px ${selected.offsetTop}px`
+    lens.style.width = `${selected.offsetWidth}px`
+    lens.style.height = `${selected.offsetHeight}px`
+    lens.dispatchEvent(new Event('glass-measure'))
+  }
+
+  mount {
+    const resize = new ResizeObserver(place)
+    const host = lens.parentElement
+    if host != null {
+      resize.observe(host)
+    }
+    place()
+    defer resize.disconnect()
+  }
+
+  effect {
+    lens.dataset.value = value
+    lens.dataset.orientation = orientation
+    queueMicrotask(place)
+  }
+
+  return <span ref={lens} class="lg-lens lg-clear" data-glass-host aria-hidden="true">
+    <GlassLayer pull={false} swell={false} live />
+  </span>
+}

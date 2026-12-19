@@ -1,0 +1,153 @@
+import { GlassLayer } from './layer.rk'
+
+export comp GlassMenu(
+  label string,
+  side 'top' | 'right' | 'bottom' | 'left' = 'bottom',
+  align 'start' | 'center' | 'end' = 'start',
+  children Content,
+  ...attrs
+) {
+  ref panel
+  func browse(keyboard KeyboardEvent) {
+    const items = Array.from(panel.querySelectorAll<HTMLElement>('[role^=menuitem]:not(:disabled)')).filter(
+      (item) => item.getClientRects().length > 0,
+    )
+    if items.length == 0 {
+      return
+    }
+
+    const current = items.findIndex((item) => item == keyboard.target)
+    if keyboard.key == 'Home' || keyboard.key == 'End' || keyboard.key == 'ArrowDown' || keyboard.key == 'ArrowUp' {
+      keyboard.preventDefault()
+      const delta = keyboard.key == 'ArrowUp' ? -1 : 1
+      const next = keyboard.key == 'Home' ? 0 : keyboard.key == 'End' || (current == -1 && delta == -1) ?
+      items.length - 1 : (current + delta + items.length) % items.length
+
+      items[next]?.focus()
+    }
+  }
+
+  func focusFirst() {
+    if panel.matches(':popover-open') {
+      panel.querySelector<HTMLElement>('[role^=menuitem]:not(:disabled)')?.focus()
+    }
+  }
+
+  return <div class="lg-overlay" data-align={align} data-side={side} {...attrs}>
+    <GlassMenuTrigger onClick={panel.togglePopover()} aria-haspopup="menu">{label}</GlassMenuTrigger>
+    <div ref={panel} popover="auto" class="lg-popover lg-menu lg-clear" data-glass-host role="menu" aria-label={label}
+      onKeyDown={browse(event)} onToggle={focusFirst()}>
+      <GlassLayer swell={false} tint={0.86} blur={3} />
+      {children}
+    </div>
+  </div>
+}
+
+export comp GlassMenuTrigger(children Content, ...attrs) {
+  return <button type="button" class="lg-button lg-md lg-clear" data-glass-host {...attrs}>
+    <GlassLayer />
+    {children}
+  </button>
+}
+
+export comp GlassMenuContent(children Content, ...attrs) {
+  return <div role="presentation" {...attrs}>{children}</div>
+}
+
+export comp GlassMenuItem(
+  onSelect ?func() = null,
+  destructive bool = false,
+  disabled bool = false,
+  shortcut string = '',
+  children Content,
+  ...attrs
+) {
+  ref item
+
+  func selectItem() {
+    onSelect?.()
+    item.closest<HTMLElement>('[popover]')?.hidePopover()
+  }
+
+  return <button ref={item} type="button" class="lg-menu-item" role="menuitem" tabindex={-1}
+    data-destructive={destructive ? 'true' : 'false'} disabled={disabled} onClick={selectItem()} {...attrs}>
+    {children}
+    {if shortcut != '' { <GlassMenuShortcut>{shortcut}</GlassMenuShortcut> }}
+  </button>
+}
+
+export comp GlassMenuCheckboxItem(bind checked bool = false, onCheckedChange ?func(bool) = null, children Content, ...attrs) {
+  func choose() {
+    checked = !checked
+    onCheckedChange?.(checked)
+  }
+
+  return <button type="button" class="lg-menu-item" role="menuitemcheckbox" aria-checked={checked ? 'true' : 'false'}
+    tabindex={-1} onClick={choose()} {...attrs}>
+    <span aria-hidden="true">{checked ? '✓' : ' '}</span>{children}
+  </button>
+}
+
+export comp GlassMenuRadioGroup(label string, children Content, ...attrs) {
+  return <div role="group" aria-label={label} {...attrs}>{children}</div>
+}
+
+export comp GlassMenuRadioItem(value string, bind selected string = '', onValueChange ?func(string) = null, children Content, ...attrs) {
+  func choose() {
+    selected = value
+    onValueChange?.(value)
+  }
+
+  return <button type="button" class="lg-menu-item" role="menuitemradio" aria-checked={value == selected ? 'true' : 'false'}
+    tabindex={-1} onClick={choose()} {...attrs}>
+    <span aria-hidden="true">{value == selected ? '●' : '○'}</span>{children}
+  </button>
+}
+
+export comp GlassMenuGroup(children Content, ...attrs) {
+  return <div role="group" {...attrs}>{children}</div>
+}
+
+export comp GlassMenuLabel(children Content, ...attrs) {
+  return <div class="lg-menu-label" {...attrs}>{children}</div>
+}
+
+export comp GlassMenuShortcut(children Content, ...attrs) {
+  return <kbd class="lg-menu-shortcut" {...attrs}>{children}</kbd>
+}
+
+export comp GlassMenuSeparator() {
+  return <hr class="lg-menu-separator" role="separator" />
+}
+
+export comp GlassMenuSub(children Content, ...attrs) {
+  return <details class="lg-menu-sub" {...attrs}>{children}</details>
+}
+
+export comp GlassMenuSubTrigger(children Content, ...attrs) {
+  return <summary class="lg-menu-item" {...attrs}>{children}</summary>
+}
+
+export comp GlassMenuSubContent(children Content, ...attrs) {
+  return <div class="lg-menu-subcontent" {...attrs}>{children}</div>
+}
+
+export comp GlassDropdownMenu(label string, children Content) {
+  return <GlassMenu label={label}>{children}</GlassMenu>
+}
+
+export comp GlassDropdownMenuTrigger(children Content, onPress func()) {
+  return <GlassMenuTrigger onClick={onPress()} aria-haspopup="menu">{children}</GlassMenuTrigger>
+}
+
+export comp GlassDropdownMenuContent(children Content, ...attrs) {
+  return <div role="presentation" {...attrs}>{children}</div>
+}
+
+export comp GlassDropdownMenuItem(children Content, onSelect ?func() = null, destructive bool = false, disabled bool = false) {
+  return <GlassMenuItem onSelect={onSelect} destructive={destructive} disabled={disabled}>{children}</GlassMenuItem>
+}
+
+export comp GlassDropdownMenuSeparator() {
+  return <GlassMenuSeparator />
+}

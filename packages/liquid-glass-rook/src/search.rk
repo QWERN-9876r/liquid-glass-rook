@@ -1,0 +1,170 @@
+import { glassId } from './ids.rk'
+import { GlassLayer } from './layer.rk'
+
+export interface GlassSearchItem {
+  value string
+  label string
+  description?string
+}
+
+export interface GlassSearchLayer {
+  value string
+  label string
+  items?GlassSearchItem[]
+  search?func(string, AbortSignal) Promise<GlassSearchItem[]>
+}
+
+interface SearchResult {
+  item GlassSearchItem
+  layer GlassSearchLayer
+}
+
+export comp GlassSearch(
+  label string,
+  layers GlassSearchLayer[],
+  onAction func(GlassSearchItem, GlassSearchLayer),
+  placeholder string = '',
+  bind value string = '',
+  disabled bool = false,
+  ...attrs
+) {
+  ref input
+  ref panel
+  state focused = false
+  state index = -1
+  state results SearchResult[] = []
+  state pending = false
+
+  const searchId = glassId()
+  const resultsId = searchId + '-results'
+
+  effect {
+    const query = value.trim().toLowerCase()
+    const sources = layers
+    const controller = new AbortController()
+
+    defer controller.abort()
+    if query == '' || disabled {
+      results = []
+      pending = false
+      index = -1
+    } else {
+      const byLayer Map<string, SearchResult[]> = new Map()
+      for source in sources {
+        const matching SearchResult[] = []
+        const options = source.items ?? []
+        for option in options {
+          if option.label.toLowerCase().includes(query) || (option.description ?? '').toLowerCase().includes(query) {
+            matching.push({ item: option, layer: source })
+          }
+        }
+        byLayer.set(source.value, matching)
+      }
+
+      func publish() {
+        const next SearchResult[] = []
+        for source in sources {
+          next.push(...(byLayer.get(source.value) ?? []))
+        }
+        results = next
+      }
+
+      let remaining = 0
+      for source in sources {
+        if source.search != null {
+          remaining++
+        }
+      }
+
+      async func load(source GlassSearchLayer, fetcher func(string, AbortSignal) Promise<GlassSearchItem[]>) {
+        try {
+          const options = await fetcher(query, controller.signal)
+          if controller.signal.aborted {
+            return
+          }
+          const matching = byLayer.get(source.value) ?? []
+          for option in options {
+            if matching.findIndex((entry) => entry.item.value == option.value) < 0 {
+              matching.push({ item: option, layer: source })
+            }
+          }
+          byLayer.set(source.value, matching)
+          publish()
+        } catch {
+          // A failed layer leaves local results and other layers available.
+        } finally {
+          if !controller.signal.aborted {
+            remaining--
+            pending = remaining > 0
+          }
+        }
+      }
+
+      index = -1
+      publish()
+      pending = remaining > 0
+      for source in sources {
+        const fetcher = source.search
+        if fetcher != null {
+          load(source, fetcher)
+        }
+      }
+    }
+  }
+
+  derived open = focused && !disabled && value.trim() != ''
+
+  func choose(result SearchResult) {
+    focused = false
+    index = -1
+    value = result.item.label
+    onAction(result.item, result.layer)
+  }
+
+  func keyboard(key KeyboardEvent) {
+    if key.key == 'Escape' {
+      focused = false
+    } else if key.key == 'ArrowDown' || key.key == 'ArrowUp' {
+      if results.length > 0 {
+        key.preventDefault()
+        focused = true
+        index = key.key == 'ArrowDown' ? (index + 1) % results.length :
+        index <= 0 ? results.length - 1 : index - 1
+        panel.children.item(index)?.scrollIntoView({ block: 'nearest' })
+      }
+    } else if key.key == 'Enter' && open && index >= 0 {
+      const result = results[index]
+      if result != null {
+        key.preventDefault()
+        choose(result)
+      }
+    }
+  }
+
+  return <div class="lg-search lg-field">
+    <label for={searchId}>{label}</label>
+    <div class="lg-field-surface lg-clear" data-glass-host>
+      <GlassLayer pull={false} tint={0.75} />
+      <input ref={input} id={searchId} role="combobox" autocomplete="off" type="search" value={value}
+        placeholder={placeholder} disabled={disabled} aria-autocomplete="list" aria-controls={resultsId}
+        aria-expanded={open ? 'true' : 'false'} aria-activedescendant={open && index >= 0 ? resultsId + '-' + String(index) : null}
+        onFocus={focused = true} onBlur={focused = false} onInput={value = input.value; focused = true}
+        onKeyDown={keyboard(event)} {...attrs} />
+    </div>
+    <div class="lg-search-popup lg-clear" data-glass-host hidden={!open}>
+      <GlassLayer swell={false} blur={3} tint={0.86} />
+      <div ref={panel} id={resultsId} class="lg-search-results" role="listbox" aria-label={label}
+        aria-busy={pending ? 'true' : 'false'}>
+        {for at, result in results {
+            <button type="button" class="lg-menu-item" role="option" tabindex={-1}
+              id={resultsId + '-' + String(at)} aria-selected={at == index}
+              onMouseDown={event.preventDefault()} onClick={choose(result)}>
+              <span>{result.item.label}</span>
+              <small>{result.item.description ?? result.layer.label}</small>
+            </button>
+          }}
+      </div>
+      {if results.length == 0 { <p class="lg-search-status" role="status">{pending ? 'Searching…' : 'No results'}</p> }}
+    </div>
+  </div>
+}

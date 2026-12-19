@@ -1,0 +1,126 @@
+import { GlassLayer } from './layer.rk'
+
+export type GlassToastKind 'info' | 'success' | 'warning' | 'error' | 'loading'
+
+export interface GlassToastData {
+  id number
+  title string
+  description string
+  kind GlassToastKind
+  actionLabel string
+  action ?func()
+}
+
+export store Toaster() {
+  public state entries GlassToastData[] = []
+  let nextId = 0
+  const timers Map<number, number> = new Map()
+
+  public func dismiss(id number) {
+    const timer = timers.get(id)
+    if timer != null {
+      window.clearTimeout(timer)
+      timers.delete(id)
+    }
+    entries = entries.filter((entry) => entry.id != id)
+  }
+
+  public func clear() {
+    for timer in timers.values() {
+      window.clearTimeout(timer)
+    }
+    timers.clear()
+    entries = []
+  }
+
+  func expire(id number, duration number) {
+    const timer = timers.get(id)
+    if timer != null {
+      window.clearTimeout(timer)
+      timers.delete(id)
+    }
+    if duration > 0 {
+      timers.set(id, window.setTimeout(() => { dismiss(id) }, duration))
+    }
+  }
+
+  public func add(title string, description string = '', kind GlassToastKind = 'info', duration number = 5000,
+    actionLabel string = '', action ?func() = null) number {
+    nextId++
+    const id = nextId
+    const toast GlassToastData = { id, title, description, kind, actionLabel, action }
+    entries = [toast, ...entries]
+    expire(id, kind == 'loading' ? 0 : duration)
+    return id
+  }
+
+  public func update(id number, title string, kind GlassToastKind, duration number = 5000) {
+    const exists = entries.some((entry) => entry.id == id)
+    if exists {
+      entries = entries.map((entry) => entry.id == id ? { ...entry, title, kind } : entry)
+      expire(id, kind == 'loading' ? 0 : duration)
+    }
+  }
+}
+
+export func createToaster() Toaster {
+  return Toaster()
+}
+
+const defaultToaster = createToaster()
+
+export func toast(title string, description string = '', kind GlassToastKind = 'info', duration number = 5000) number {
+  return defaultToaster.add(title, description, kind, duration)
+}
+
+export comp GlassToaster(
+  toaster Toaster = defaultToaster,
+  label string = 'Notifications',
+  side 'top' | 'bottom' = 'top',
+  align 'start' | 'center' | 'end' = 'end',
+  maxVisible number = 3,
+  closeLabel string = 'Dismiss',
+  children Content,
+  ...attrs
+) {
+  derived visible = toaster.entries.slice(0, Math.max(0, maxVisible))
+  return <section class="lg-toaster" aria-label={label} data-side={side} data-align={align} {...attrs}>
+    {for entry in visible with key entry.id {
+        <GlassToast kind={entry.kind}>
+          <div role={entry.kind == 'error' ? 'alert' : 'status'}>
+            <GlassToastTitle>{entry.title}</GlassToastTitle>
+            {if entry.description != '' { <GlassToastDescription>{entry.description}</GlassToastDescription> }}
+          </div>
+          {if entry.action != null {
+              <GlassToastAction onClick={entry.action?.(); toaster.dismiss(entry.id)}>{entry.actionLabel}</GlassToastAction>
+            }}
+          <GlassToastClose label={closeLabel} onClick={toaster.dismiss(entry.id)} />
+        </GlassToast>
+      }}
+    {children}
+  </section>
+}
+
+export comp GlassToast(kind GlassToastKind = 'info', icon ?Content = null, children Content, ...attrs) {
+  return <div class="lg-toast lg-clear" data-glass-host data-kind={kind} {...attrs}>
+    <GlassLayer swell={false} tint={0.85} blur={3} />
+    {icon}
+    {children}
+  </div>
+}
+
+export comp GlassToastTitle(children Content, ...attrs) {
+  return <strong class="lg-toast-title" {...attrs}>{children}</strong>
+}
+
+export comp GlassToastDescription(children Content, ...attrs) {
+  return <p class="lg-overlay-description" {...attrs}>{children}</p>
+}
+
+export comp GlassToastAction(children Content, ...attrs) {
+  return <button type="button" class="lg-popup-action" {...attrs}>{children}</button>
+}
+
+export comp GlassToastClose(label string = 'Dismiss', ...attrs) {
+  return <button type="button" class="lg-toast-close" aria-label={label} {...attrs}>×</button>
+}

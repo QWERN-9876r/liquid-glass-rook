@@ -1,0 +1,108 @@
+import { GlassButton } from './buttons.rk'
+import { GlassLayer } from './layer.rk'
+
+export comp GlassAccordion(variant 'pills' | 'tiles' = 'tiles', children Content, ...attrs) {
+  return <div class="lg-accordion" data-variant={variant} {...attrs}>{children}</div>
+}
+
+export comp GlassAccordionList(children Content, ...attrs) {
+  return <div class="lg-accordion-list" {...attrs}>{children}</div>
+}
+
+export comp GlassAccordionItem(
+  title string,
+  name string = '',
+  bind open bool = false,
+  children Content,
+  ...attrs
+) {
+  ref details
+
+  return <details ref={details} class="lg-accordion-item lg-clear" data-glass-host name={name}
+    open={open} onToggle={open = details.open} {...attrs}>
+    <GlassLayer swell={false} tint={0.75} blur={3} />
+    <GlassAccordionTrigger>{title}</GlassAccordionTrigger>
+    <GlassAccordionContent>{children}</GlassAccordionContent>
+  </details>
+}
+
+export comp GlassAccordionTrigger(children Content, ...attrs) {
+  return <summary class="lg-accordion-trigger" {...attrs}>{children}</summary>
+}
+
+export comp GlassAccordionContent(children Content, ...attrs) {
+  return <div class="lg-accordion-content" {...attrs}>{children}</div>
+}
+
+export comp GlassAccordionClose(children Content, ...attrs) {
+  ref control
+
+  func close() {
+    const details = control.closest<HTMLDetailsElement>('details')
+    if details != null {
+      details.open = false
+      details.querySelector<HTMLElement>('summary')?.focus()
+    }
+  }
+
+  return <button ref={control} class="lg-popup-action" type="button" onClick={close()} {...attrs}>{children}</button>
+}
+
+func stepAccordion(control Element, offset number) {
+  const item = control.closest<HTMLDetailsElement>('details')
+  const next = offset < 0 ? item?.previousElementSibling : item?.nextElementSibling
+  if next instanceof HTMLDetailsElement && item != null {
+    item.open = false
+    next.open = true
+    next.querySelector<HTMLElement>('summary')?.focus()
+  }
+}
+
+export comp GlassAccordionPrevious(children Content, ...attrs) {
+  ref button
+  return <button ref={button} class="lg-popup-action" type="button" onClick={stepAccordion(button, -1)} {...attrs}>{children}</button>
+}
+
+export comp GlassAccordionNext(children Content, ...attrs) {
+  ref button
+  return <button ref={button} class="lg-popup-action" type="button" onClick={stepAccordion(button, 1)} {...attrs}>{children}</button>
+}
+
+export interface GlassSlide {
+  id string
+  label string
+  content Content
+}
+
+export comp GlassCarousel(
+  label string,
+  slides GlassSlide[],
+  bind index number = 0,
+  previousLabel string = 'Previous',
+  nextLabel string = 'Next',
+  loop bool = false,
+  children Content,
+  ...attrs
+) {
+  derived current = Math.min(Math.max(0, index), Math.max(0, slides.length - 1))
+
+  func move(offset number) {
+    if slides.length > 0 {
+      const proposed = current + offset
+      index = loop ? (proposed + slides.length) % slides.length : Math.max(0, Math.min(slides.length - 1, proposed))
+    }
+  }
+
+  return <section class="lg-carousel" role="region" aria-label={label} aria-roledescription="carousel" {...attrs}>
+    <div class="lg-carousel-slides" aria-live="polite">
+      {for i, slide in slides with key slide.id {
+          <div role="group" aria-roledescription="slide" aria-label={slide.label} hidden={i != current}>{slide.content}</div>
+        }}
+    </div>
+    <div class="lg-carousel-actions">
+      <GlassButton aria-label={previousLabel} disabled={slides.length < 2 || (!loop && current == 0)} onClick={move(-1)}>‹</GlassButton>
+      <GlassButton aria-label={nextLabel} disabled={slides.length < 2 || (!loop && current == slides.length - 1)} onClick={move(1)}>›</GlassButton>
+    </div>
+    {children}
+  </section>
+}

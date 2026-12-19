@@ -1,0 +1,157 @@
+import {
+  Checkbox,
+  GlassActionButton,
+  GlassButtonGroup,
+  GlassButtonGroupItem,
+  GlassButtonGroupSeparator,
+  GlassButtonGroupText,
+  GlassDateReel,
+  GlassInput,
+  GlassInputError,
+  GlassOption,
+  GlassSelect,
+  GlassSlideToConfirm,
+  GlassTabs,
+  RangeSlider,
+  Switch,
+} from '../src/index.rk'
+
+const options GlassOption[] = [
+  { value: 'day', label: 'Day' },
+  { value: 'week', label: 'Week' },
+  { value: 'month', label: 'Month', disabled: true },
+]
+
+export func actionStory(fail bool = false) Element {
+  return <ActionStory fail={fail} />
+}
+
+comp ActionStory(fail bool = false) {
+  async func save() {
+    await new Promise((resolve) => setTimeout(resolve, 120))
+    if fail {
+      throw new Error('Save failed')
+    }
+  }
+
+  return <div class="lg-story">
+    <GlassActionButton onAction={save} pendingLabel="Saving…" successLabel="Saved">Save</GlassActionButton>
+  </div>
+}
+
+export func toolbarStory() Element {
+  return <ToolbarStory />
+}
+
+comp ToolbarStory() {
+  state action = 'None'
+  return <div class="lg-story">
+    <GlassButtonGroup label="Editor tools">
+      <GlassButtonGroupText>Tools</GlassButtonGroupText>
+      <GlassButtonGroupSeparator />
+      <GlassButtonGroupItem onClick={action = 'Undo'}>Undo</GlassButtonGroupItem>
+      <GlassButtonGroupItem onClick={action = 'Redo'}>Redo</GlassButtonGroupItem>
+    </GlassButtonGroup>
+    <output class="lg-story-result">Last action: {action}</output>
+  </div>
+}
+
+export func tabsStory() Element {
+  return <TabsStory />
+}
+
+comp TabsStory() {
+  state chosen = 'day'
+  return <div class="lg-story">
+    <GlassTabs label="Period" options={options} bind:value={chosen} />
+    <output class="lg-story-result">Period: {chosen}</output>
+  </div>
+}
+
+export func sliderStory() Element {
+  return <SliderStory />
+}
+
+comp SliderStory() {
+  state volume = 40
+  return <div class="lg-story">
+    <RangeSlider label="Volume" bind:value={volume} step={5} />
+    <output class="lg-story-result">Volume: {volume}%</output>
+  </div>
+}
+
+export func switchStory() Element {
+  return <SwitchStory />
+}
+
+comp SwitchStory() {
+  state active = false
+  return <div class="lg-story">
+    <Switch label="Notifications" bind:checked={active} />
+    <output class="lg-story-result">{active ? 'Notifications on' : 'Notifications off'}</output>
+  </div>
+}
+
+export func checkboxStory() Element {
+  return <CheckboxStory />
+}
+
+comp CheckboxStory() {
+  state active = false
+  return <div class="lg-story">
+    <Checkbox label="Include attachments" bind:checked={active} />
+    <output class="lg-story-result">{active ? 'Attachments included' : 'Attachments excluded'}</output>
+  </div>
+}
+
+export func selectStory() Element {
+  return <SelectStory />
+}
+
+comp SelectStory() {
+  state selected = ''
+  return <div class="lg-story">
+    <GlassSelect label="Period" placeholder="Choose" options={options} bind:value={selected} />
+    <output class="lg-story-result">Period: {selected}</output>
+  </div>
+}
+
+export func inputStory() Element {
+  return <InputStory />
+}
+
+comp InputStory() {
+  state name = 'Ada'
+  return <div class="lg-story">
+    <GlassInput label="Name" bind:value={name} clearable />
+    <GlassInputError shown={name == ''}>Enter a name</GlassInputError>
+    <output class="lg-story-result">Name: {name}</output>
+  </div>
+}
+
+export func dateStory() Element {
+  return <DateStory />
+}
+
+comp DateStory() {
+  state date = '2026-12-19'
+  return <div class="lg-story">
+    <GlassDateReel label="Date" mode="date" min="2026-12-01" max="2027-01-31" bind:value={date} />
+    <output class="lg-story-result">Date: {date}</output>
+  </div>
+}
+
+export func confirmStory() Element {
+  return <ConfirmStory />
+}
+
+comp ConfirmStory() {
+  state confirmed = 0
+  async func confirm() {
+    confirmed++
+  }
+  return <div class="lg-story">
+    <GlassSlideToConfirm onConfirm={confirm}>Slide to submit</GlassSlideToConfirm>
+    <output class="lg-story-result">Submissions: {confirmed}</output>
+  </div>
+}

@@ -1,0 +1,37 @@
+#storybook-root {
+  box-sizing: border-box;
+  min-height: 100dvh;
+  display: grid;
+  place-items: start center;
+  padding: clamp(24px, 10vw, 100px) 20px;
+  color: #141622;
+  background:
+    repeating-linear-gradient(120deg, transparent 0 42px, #fff5 43px 45px, transparent 46px 86px),
+    radial-gradient(ellipse at 68% 30%, #a4e7e6, transparent 55%),
+    radial-gradient(ellipse at 28% 80%, #c4b8ff, transparent 68%), #e8e7fb;
+  font:
+    16px/1.45 system-ui,
+    sans-serif;
+  color-scheme: light;
+}
+.lg-story {
+  width: min(100%, 24rem);
+}
+.lg-story-stack {
+  display: grid;
+  gap: 12px;
+}
+.lg-story-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+.lg-story-result {
+  display: block;
+  margin-top: 12px;
+  color: #343650;
+}
+.lg-story .lg-tinted {
+  --glass-tint: #6150dd;
+}

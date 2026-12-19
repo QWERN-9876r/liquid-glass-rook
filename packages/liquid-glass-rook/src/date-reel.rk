@@ -1,0 +1,210 @@
+import { GlassLayer } from './layer.rk'
+
+export type GlassDateMode 'datetime' | 'date' | 'time'
+type DateSegment 'year' | 'month' | 'day' | 'hour' | 'minute'
+
+interface DateParts {
+  year number
+  month number
+  day number
+  hour number
+  minute number
+}
+
+export interface GlassDateLabels {
+  year string
+  month string
+  day string
+  hour string
+  minute string
+}
+
+const english GlassDateLabels = { year: 'Year', month: 'Month', day: 'Day', hour: 'Hour', minute: 'Minute' }
+
+func part(text ?string, fallback number) number {
+  const numberOf = Number(text)
+  return text != null && text != '' && Number.isFinite(numberOf) ? numberOf : fallback
+}
+
+func partsOf(value string, mode GlassDateMode) DateParts {
+  const now = new Date()
+  const date = mode == 'time' ? '' : value.slice(0, 10)
+  const time = mode == 'time' ? value : value.slice(11)
+  const day = date.split('-')
+  const clock = time.split(':')
+
+  return {
+    year: part(day[0], now.getFullYear()),
+    month: part(day[1], now.getMonth() + 1),
+    day: part(day[2], now.getDate()),
+    hour: part(clock[0], 0),
+    minute: part(clock[1], 0),
+  }
+}
+
+func rotate(parts DateParts, segment DateSegment, amount number, minuteStep number) DateParts {
+  const date = new Date(0)
+  date.setUTCFullYear(parts.year, parts.month - 1, parts.day)
+  date.setUTCHours(parts.hour, parts.minute, 0, 0)
+
+  if segment == 'year' || segment == 'month' {
+    date.setUTCDate(1)
+    if segment == 'year' {
+      date.setUTCFullYear(parts.year + amount)
+    } else {
+      date.setUTCMonth(parts.month - 1 + amount)
+    }
+
+    const end = new Date(date.getTime())
+    end.setUTCMonth(date.getUTCMonth() + 1, 0)
+    date.setUTCDate(Math.min(parts.day, end.getUTCDate()))
+  } else if segment == 'day' {
+    date.setUTCDate(parts.day + amount)
+  } else if segment == 'hour' {
+    date.setUTCHours(parts.hour + amount)
+  } else {
+    date.setUTCMinutes(parts.minute + amount * minuteStep)
+  }
+
+  return { year: date.getUTCFullYear(), month: date.getUTCMonth() + 1, day: date.getUTCDate(), hour: date.getUTCHours(), minute: date.getUTCMinutes() }
+}
+
+func iso(parts DateParts, mode GlassDateMode) string {
+  const year = String(parts.year).padStart(4, '0')
+  const month = String(parts.month).padStart(2, '0')
+  const day = String(parts.day).padStart(2, '0')
+  const hour = String(parts.hour).padStart(2, '0')
+  const minute = String(parts.minute).padStart(2, '0')
+  return mode == 'time' ? hour + ':' + minute : mode == 'date' ? year + '-' + month + '-' + day :
+  year + '-' + month + '-' + day + 'T' + hour + ':' + minute
+}
+
+func segmentText(parts DateParts, segment DateSegment, locale ?string, twelveHour bool) string {
+  if segment == 'month' {
+    const month = new Date(2024, parts.month - 1, 1)
+    return month.toLocaleString(locale ?? 'en', { month: 'short' })
+  }
+
+  if segment == 'hour' && twelveHour {
+    return String((parts.hour + 11) % 12 + 1) + (parts.hour < 12 ? ' am' : ' pm')
+  }
+
+  return String(parts[segment]).padStart(segment == 'year' ? 4 : 2, '0')
+}
+
+comp DateWheel(
+  parts DateParts,
+  segment DateSegment,
+  label string,
+  minuteStep number,
+  locale ?string,
+  twelveHour bool,
+  disabled bool,
+  step func(DateSegment, number),
+) {
+  ref control
+  let drag = -1
+  let lastY = 0
+
+  func key(input KeyboardEvent) {
+    if !disabled && (input.key == 'ArrowUp' || input.key == 'ArrowDown') {
+      input.preventDefault()
+      step(segment, input.key == 'ArrowUp' ? 1 : -1)
+    }
+  }
+
+  func wheel(input WheelEvent) {
+    if !disabled && document.activeElement == control && input.deltaY != 0 {
+      input.preventDefault()
+      step(segment, input.deltaY > 0 ? 1 : -1)
+    }
+  }
+
+  func begin(input PointerEvent) {
+    if !disabled && input.button == 0 && drag == -1 {
+      drag = input.pointerId
+      lastY = input.clientY
+      control.setPointerCapture(drag)
+    }
+  }
+
+  func move(input PointerEvent) {
+    if input.pointerId == drag {
+      const rows = Math.trunc((lastY - input.clientY) / 22)
+      if rows != 0 {
+        lastY -= rows * 22
+        step(segment, rows)
+      }
+    }
+  }
+
+  return <div ref={control} class="lg-date-wheel" role="spinbutton" tabindex={disabled ? -1 : 0}
+    aria-label={label} aria-valuenow={parts[segment]} aria-valuetext={segmentText(parts, segment, locale, twelveHour)}
+    aria-disabled={disabled ? 'true' : null} onKeyDown={key(event)} onWheel={wheel(event)}
+    onPointerDown={begin(event)} onPointerMove={move(event)} onLostPointerCapture={drag = -1}>
+    <span aria-hidden="true">{segmentText(rotate(parts, segment, -1, minuteStep), segment, locale, twelveHour)}</span>
+    <strong aria-hidden="true">{segmentText(parts, segment, locale, twelveHour)}</strong>
+    <span aria-hidden="true">{segmentText(rotate(parts, segment, 1, minuteStep), segment, locale, twelveHour)}</span>
+  </div>
+}
+
+export comp GlassDateReel(
+  label string,
+  mode GlassDateMode = 'datetime',
+  bind value string = '',
+  onValueChange ?func(string) = null,
+  min string = '',
+  max string = '',
+  minuteStep number = 1,
+  locale ?string = null,
+  hourCycle 'h12' | 'h24' = 'h24',
+  labels GlassDateLabels = english,
+  unavailable ?func(string) bool = null,
+  disabled bool = false,
+  ...attrs
+) {
+  ref input
+  derived parts = partsOf(value, mode)
+  derived interval = Math.max(1, Math.min(60, Math.trunc(minuteStep)))
+  derived type = mode == 'datetime' ? 'datetime-local' : mode
+  derived twelveHour = hourCycle == 'h12'
+
+  func change(next string) {
+    const blocked = unavailable?.(next) == true
+    input.setCustomValidity(blocked ? 'This date or time is unavailable.' : '')
+    if !blocked {
+      value = next
+      onValueChange?.(value)
+    }
+  }
+
+  func move(segment DateSegment, amount number) {
+    const next = iso(rotate(parts, segment, amount, interval), mode)
+    if (min == '' || next >= min) && (max == '' || next <= max) && unavailable?.(next) != true {
+      change(next)
+    }
+  }
+
+  return <div class="lg-date-reel">
+    <label class="lg-field">
+      <span>{label}</span>
+      <span class="lg-field-surface lg-clear" data-glass-host>
+        <GlassLayer tint={0.75} pull={false} />
+        <input ref={input} type={type} value={value} min={min} max={max} step={String(mode == 'date' ? 1 : interval * 60)}
+          disabled={disabled} onInput={change(input.value)} {...attrs} />
+      </span>
+    </label>
+    <div class="lg-date-wheels lg-clear" data-glass-host role="group" aria-label={label}>
+      <GlassLayer tint={0.75} pull={false} swell={false} />
+      {if mode != 'time' {
+          <DateWheel parts={parts} segment="year" label={labels.year} minuteStep={interval} locale={locale} twelveHour={twelveHour} disabled={disabled} step={move} />
+          <DateWheel parts={parts} segment="month" label={labels.month} minuteStep={interval} locale={locale} twelveHour={twelveHour} disabled={disabled} step={move} />
+          <DateWheel parts={parts} segment="day" label={labels.day} minuteStep={interval} locale={locale} twelveHour={twelveHour} disabled={disabled} step={move} />
+        }}
+      {if mode != 'date' {
+          <DateWheel parts={parts} segment="hour" label={labels.hour} minuteStep={interval} locale={locale} twelveHour={twelveHour} disabled={disabled} step={move} />
+          <DateWheel parts={parts} segment="minute" label={labels.minute} minuteStep={interval} locale={locale} twelveHour={twelveHour} disabled={disabled} step={move} />
+        }}
+    </div>
+  </div>
+}

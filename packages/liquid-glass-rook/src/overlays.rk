@@ -1,0 +1,157 @@
+import { GlassLayer } from './layer.rk'
+
+export comp GlassPopover(
+  label string,
+  align 'start' | 'center' | 'end' = 'start',
+  children Content,
+  ...attrs
+) {
+  ref panel
+  return <div class="lg-overlay" data-align={align} {...attrs}>
+    <GlassPopoverTrigger onClick={panel.togglePopover()}>{label}</GlassPopoverTrigger>
+    <div ref={panel} popover="auto" class="lg-popover lg-clear" data-glass-host>
+      <GlassLayer swell={false} tint={0.86} blur={3} />
+      {children}
+    </div>
+  </div>
+}
+
+export comp GlassPopoverTrigger(children Content, ...attrs) {
+  return <button type="button" class="lg-button lg-md lg-clear" data-glass-host {...attrs}>
+    <GlassLayer />
+    {children}
+  </button>
+}
+
+export comp GlassPopoverContent(children Content, ...attrs) {
+  return <div class="lg-popover-content" {...attrs}>{children}</div>
+}
+
+export comp GlassPopoverTitle(children Content, ...attrs) {
+  return <h2 class="lg-overlay-title" {...attrs}>{children}</h2>
+}
+
+export comp GlassPopoverDescription(children Content, ...attrs) {
+  return <p class="lg-overlay-description" {...attrs}>{children}</p>
+}
+
+export comp GlassPopoverClose(children Content, ...attrs) {
+  ref button
+
+  return <button ref={button} class="lg-popup-action" type="button"
+    onClick={button.closest<HTMLElement>('[popover]')?.hidePopover()} {...attrs}>{children}</button>
+}
+
+export comp GlassPopup(open bool, children Content, ...attrs) {
+  return <div class="lg-popup lg-clear" data-glass-host hidden={!open} {...attrs}>
+    <GlassLayer swell={false} tint={0.86} blur={3} />
+    {children}
+  </div>
+}
+
+export comp GlassDialog(
+  label string,
+  bind open bool = false,
+  alert bool = false,
+  dim bool = true,
+  children Content,
+  ...attrs
+) {
+  ref dialog
+  let mounted = false
+
+  func sync(next bool) {
+    if !mounted || next == dialog.open {
+      return
+    }
+
+    if next {
+      dialog.showModal()
+    } else {
+      dialog.close()
+    }
+  }
+
+  mount {
+    mounted = true
+    sync(open)
+    defer {
+      mounted = false
+      if dialog.open {
+        dialog.close()
+      }
+    }
+  }
+
+  effect {
+    sync(open)
+  }
+
+  func closed() {
+    if !dialog.open {
+      open = false
+    }
+  }
+
+  func cancel(cancelEvent Event) {
+    if alert {
+      cancelEvent.preventDefault()
+    }
+  }
+
+  return <div class="lg-dialog-root">
+    <GlassDialogTrigger onClick={open = true}>{label}</GlassDialogTrigger>
+    <dialog ref={dialog} class="lg-dialog lg-clear" data-glass-host data-dim={dim ? 'true' : 'false'}
+      role={alert ? 'alertdialog' : null} aria-label={label} onClose={closed()}
+      onCancel={cancel(event)} {...attrs}>
+      <GlassLayer swell={false} tint={0.86} blur={3} />
+      {children}
+    </dialog>
+  </div>
+}
+
+export comp GlassDialogTrigger(children Content, ...attrs) {
+  return <button type="button" class="lg-button lg-md lg-clear" data-glass-host {...attrs}>
+    <GlassLayer />
+    {children}
+  </button>
+}
+
+export comp GlassDialogContent(children Content, ...attrs) {
+  return <div class="lg-dialog-content" {...attrs}>{children}</div>
+}
+
+export comp GlassDialogIcon(children Content, ...attrs) {
+  return <span class="lg-dialog-icon" aria-hidden="true" {...attrs}>{children}</span>
+}
+
+export comp GlassDialogTitle(children Content, ...attrs) {
+  return <h2 class="lg-overlay-title" {...attrs}>{children}</h2>
+}
+
+export comp GlassDialogDescription(children Content, ...attrs) {
+  return <p class="lg-overlay-description" {...attrs}>{children}</p>
+}
+
+export comp GlassDialogFooter(stack bool = false, children Content, ...attrs) {
+  return <footer class="lg-dialog-footer" data-stack={stack ? 'true' : 'false'} {...attrs}>{children}</footer>
+}
+
+export comp GlassDialogClose(
+  type 'button' | 'submit' = 'button',
+  value string = '',
+  variant 'glass' | 'solid' | 'destructive' = 'glass',
+  children Content,
+  ...attrs
+) {
+  ref close
+
+  func dismiss() {
+    if type == 'button' {
+      close.closest<HTMLDialogElement>('dialog')?.close(value)
+    }
+  }
+
+  return <button ref={close} class={'lg-popup-action lg-' + variant} type={type} value={value}
+    onClick={dismiss()} {...attrs}>{children}</button>
+}

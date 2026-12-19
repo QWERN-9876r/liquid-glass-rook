@@ -1,0 +1,102 @@
+import { ActionStatus } from './buttons.rk'
+import { GlassLayer, GlassSize } from './layer.rk'
+
+export comp GlassSlideToConfirm(
+  onConfirm func() Promise<void>,
+  pendingLabel string = 'Working…',
+  successLabel string = 'Done',
+  errorLabel string = 'Try again',
+  size GlassSize = 'lg',
+  disabled bool = false,
+  children Content,
+  ...attrs
+) {
+  ref track
+  ref thumb
+  state progress number = 0
+  state status ActionStatus = 'idle'
+  let pointer = -1
+  let startX = 0
+  let active = true
+
+  mount {
+    defer {
+      active = false
+    }
+  }
+
+  async func confirm() {
+    if disabled || status == 'pending' || status == 'success' {
+      return
+    }
+
+    progress = 1
+    status = 'pending'
+    try {
+      await onConfirm()
+      if active {
+        status = 'success'
+      }
+    } catch {
+      if active {
+        progress = 0
+        status = 'error'
+      }
+    }
+  }
+
+  func begin(input PointerEvent) {
+    if disabled || status == 'pending' || status == 'success' || pointer >= 0 || input.button != 0 {
+      return
+    }
+
+    pointer = input.pointerId
+    startX = input.clientX
+    thumb.setPointerCapture(pointer)
+  }
+
+  func drag(input PointerEvent) {
+    if input.pointerId == pointer {
+      const distance = Math.max(1, track.clientWidth - thumb.offsetWidth)
+      progress = Math.max(0, Math.min(1,(input.clientX - startX) / distance))
+    }
+  }
+
+  func end(input PointerEvent, cancelled bool) {
+    if input.pointerId != pointer {
+      return
+    }
+
+    pointer = -1
+    if !cancelled && progress >= 0.9 {
+      confirm()
+    } else {
+      progress = 0
+    }
+  }
+
+  func keyboard(input KeyboardEvent) {
+    if input.key == 'ArrowRight' || input.key == 'ArrowLeft' || input.key == 'End' || input.key == 'Home' {
+      input.preventDefault()
+      if !disabled && (status == 'idle' || status == 'error') {
+        progress = input.key == 'End' ? 1 : input.key == 'Home' ? 0 :
+        Math.max(0, Math.min(1, progress + (input.key == 'ArrowRight' ? 0.1 : -0.1)))
+      }
+    } else if (input.key == 'Enter' || input.key == ' ') && progress >= 0.9 {
+      input.preventDefault()
+      confirm()
+    }
+  }
+
+  return <div ref={track} class={'lg-confirm lg-' + size} style:--lg-progress={progress} {...attrs}>
+    <span class="lg-confirm-label" aria-live="polite">{status == 'pending' ? pendingLabel : status == 'success' ? successLabel : status == 'error' ? errorLabel : children}</span>
+    <button ref={thumb} class="lg-confirm-thumb lg-clear" type="button" data-glass-host
+      role="slider" aria-label="Slide to confirm" aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.round(progress * 100)}
+      aria-disabled={disabled || status == 'pending' || status == 'success' ? 'true' : null} disabled={disabled}
+      onPointerDown={begin(event)} onPointerMove={drag(event)} onPointerUp={end(event, false)}
+      onPointerCancel={end(event, true)} onLostPointerCapture={end(event, true)} onKeyDown={keyboard(event)}>
+      <GlassLayer pull={false} />
+      <span aria-hidden="true">{status == 'success' ? '✓' : '→'}</span>
+    </button>
+  </div>
+}

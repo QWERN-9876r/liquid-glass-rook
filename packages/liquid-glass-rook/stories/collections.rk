@@ -1,0 +1,98 @@
+import {
+  createToaster,
+  GlassAccordion,
+  GlassAccordionClose,
+  GlassAccordionItem,
+  GlassAccordionList,
+  GlassAccordionNext,
+  GlassAccordionPrevious,
+  GlassButton,
+  GlassCarousel,
+  GlassSearch,
+  GlassSearchItem,
+  GlassSearchLayer,
+  GlassSlide,
+  GlassToaster,
+  sweepFrom,
+  sweepPage,
+} from '../src/index.rk'
+
+export func accordionStory() Element {
+  return <div class="lg-story">
+    <GlassAccordion>
+      <GlassAccordionList>
+        <GlassAccordionItem title="Shipping" name="faq">
+          <p>Orders ship on weekdays.</p>
+          <GlassAccordionNext>Next answer</GlassAccordionNext>
+        </GlassAccordionItem>
+        <GlassAccordionItem title="Returns" name="faq">
+          <p>Returns are accepted for 30 days.</p>
+          <GlassAccordionPrevious>Previous answer</GlassAccordionPrevious>
+          <GlassAccordionClose>Collapse</GlassAccordionClose>
+        </GlassAccordionItem>
+      </GlassAccordionList>
+    </GlassAccordion>
+  </div>
+}
+
+export func carouselStory() Element {
+  const slides GlassSlide[] = [
+    { id: 'one', label: 'First', content: <div>Sunrise</div> },
+    { id: 'two', label: 'Second', content: <div>Blue hour</div> },
+  ]
+  return <div class="lg-story"><GlassCarousel label="Times of day" slides={slides} /></div>
+}
+
+const layers GlassSearchLayer[] = [
+  { value: 'contacts', label: 'Contacts', items:[{ value: 'ada', label: 'Ada Lovelace' }] },
+  {
+    value: 'documents',
+    label: 'Documents',
+    search: async(query string, signal AbortSignal) => {
+      await new Promise((resolve) => setTimeout(resolve, 70))
+      const results GlassSearchItem[] = [{ value: 'letter', label: 'Letters', description: 'Archive' }]
+      return !signal.aborted && 'letters'.includes(query) ? results : []
+    },
+  },
+]
+
+comp SearchDemo() {
+  state selected = ''
+  return <div class="lg-story">
+    <GlassSearch label="Search the archive" layers={layers} onAction={(item) => { selected = item.label }} />
+    <output class="lg-story-result">{selected}</output>
+  </div>
+}
+
+export func searchStory() Element {
+  return <SearchDemo />
+}
+
+export func toasterStory() Element {
+  const toaster = createToaster()
+  return <div class="lg-story">
+    <GlassButton onClick={toaster.add('Saved', 'Your changes are ready.', 'success', 0)}>Show notification</GlassButton>
+    <GlassToaster toaster={toaster} />
+  </div>
+}
+
+comp SweepDemo() {
+  ref button
+  state page = 1
+
+  func advance() {
+    const change = () => { page++ }
+    if !sweepPage({ ...sweepFrom(button), change }) {
+      change()
+    }
+  }
+
+  return <div class="lg-story">
+    <GlassButton ref={button} material="tinted" onClick={advance()}>Change page</GlassButton>
+    <output class="lg-story-result">Page {page}</output>
+  </div>
+}
+
+export func sweepStory() Element {
+  return <SweepDemo />
+}
