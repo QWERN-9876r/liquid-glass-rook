@@ -1,0 +1,187 @@
+@layer liquid-glass-rook {
+  .lg-search-host {
+    box-sizing: border-box;
+    height: 48px;
+    border-radius: 24px;
+  }
+  .lg-search-clip {
+    overflow: hidden;
+    border-radius: inherit;
+  }
+  .lg-search .lg-field-surface {
+    height: 48px;
+  }
+  .lg-search-popup {
+    padding: 6px;
+  }
+  .lg-search-results {
+    max-height: min(18rem, 45vh);
+    overflow: auto;
+  }
+  .lg-search-results small {
+    margin-inline-start: auto;
+    opacity: 0.75;
+  }
+  .lg-search-status {
+    padding: 0 8px;
+  }
+  .lg-accordion [data-glass-accordion-clip] {
+    position: relative;
+    overflow: hidden;
+    border-radius: inherit;
+  }
+  .lg-accordion-item {
+    padding: 0;
+  }
+  .lg-accordion-item [data-glass-accordion-panel] {
+    overflow: clip;
+    visibility: hidden;
+    height: 0;
+    transition: visibility 700ms;
+  }
+  .lg-accordion-item[data-open] [data-glass-accordion-panel] {
+    visibility: visible;
+    height: auto;
+    transition: none;
+  }
+  .lg-accordion-trigger,
+  .lg-accordion-content {
+    padding: 10px 14px;
+  }
+  .lg-accordion-trigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .lg-accordion-trigger svg {
+    width: 16px;
+    height: 16px;
+    opacity: 0.6;
+    transition: rotate 200ms;
+  }
+  .lg-accordion-item[data-open] .lg-accordion-trigger svg {
+    rotate: 180deg;
+  }
+  .lg-accordion[data-variant='tiles'] .lg-accordion-item {
+    border-radius: 0;
+  }
+  .lg-accordion[data-variant='tiles']
+    .lg-accordion-item:is(:first-child, [data-open], [data-open] + *) {
+    border-start-start-radius: 18px;
+    border-start-end-radius: 18px;
+  }
+  .lg-accordion[data-variant='tiles']
+    .lg-accordion-item:is(:last-child, [data-open], :has(+ [data-open])) {
+    border-end-start-radius: 18px;
+    border-end-end-radius: 18px;
+  }
+  .lg-accordion[data-variant='tiles'] .lg-accordion-item[data-open] {
+    margin-block: 10px;
+  }
+  .lg-accordion[data-variant='tiles']
+    .lg-accordion-item:not(:first-child, [data-open], [data-open] + *) {
+    margin-block-start: -1px;
+  }
+  .lg-accordion[data-variant='pills'] .lg-accordion-item {
+    width: fit-content;
+    border-radius: 28px;
+  }
+  .lg-accordion[data-variant='pills'] .lg-accordion-item[data-open] [data-glass-accordion-heading],
+  .lg-accordion[data-variant='pills']
+    .lg-accordion-item:not([data-open])
+    [data-glass-accordion-panel] {
+    position: absolute;
+    inset: 0 auto auto 0;
+    height: auto;
+    opacity: 0;
+    visibility: hidden;
+  }
+  .lg-accordion[data-variant='pills'] [data-glass-accordion-heading] {
+    width: max-content;
+    transition: opacity 300ms ease-out 200ms;
+  }
+  .lg-accordion[data-variant='pills'] [data-glass-accordion-panel] {
+    width: max-content;
+    max-width: min(25rem, 82vw);
+  }
+  .lg-accordion[data-variant='pills'] [data-open] [data-glass-accordion-panel] {
+    animation: lg-accordion-content-in 400ms ease-out 150ms both;
+  }
+  @keyframes lg-accordion-content-in {
+    from {
+      opacity: 0;
+      translate: 0 16px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .lg-accordion-item [data-glass-accordion-panel],
+    .lg-accordion-trigger svg,
+    .lg-accordion[data-variant='pills'] [data-glass-accordion-heading] {
+      transition: none;
+    }
+    .lg-accordion[data-variant='pills'] [data-open] [data-glass-accordion-panel] {
+      animation: none;
+    }
+  }
+  .lg-carousel-actions {
+    display: flex;
+    gap: 8px;
+    margin-block-start: 10px;
+  }
+  .lg-carousel-slides {
+    overflow: clip;
+    border-radius: 20px;
+    touch-action: pan-y;
+    cursor: grab;
+  }
+  .lg-carousel-slides[data-dragging] {
+    cursor: grabbing;
+    user-select: none;
+  }
+  .lg-carousel-row {
+    display: flex;
+  }
+  .lg-carousel-row > * {
+    flex: 0 0 100%;
+    min-inline-size: 0;
+  }
+}
+
+@layer liquid-glass-rook {
+  .lg-carousel-frame[data-bend] {
+    position: relative;
+    container-type: inline-size;
+    margin-block: calc(-1 * var(--glass-carousel-pad, 16px));
+    padding-block: var(--glass-carousel-pad, 16px);
+  }
+  .lg-carousel-frame[data-bend] .lg-carousel-row {
+    --lg-carousel-slide: min(72cqw, 308px);
+    --lg-carousel-stride: calc(var(--lg-carousel-slide) + 16px);
+    gap: 16px;
+    padding-inline: calc((100cqw - var(--lg-carousel-slide)) / 2);
+  }
+  .lg-carousel-frame[data-bend] .lg-carousel-row > * {
+    flex-basis: var(--lg-carousel-slide);
+  }
+  [data-glass-carousel-glass] {
+    position: absolute;
+    pointer-events: none;
+    visibility: hidden;
+  }
+  [data-glass-carousel-bent] > [data-glass-carousel-glass] {
+    visibility: visible;
+  }
+  [data-glass-carousel-bent] > [data-glass-carousel-window] {
+    --bend: var(--glass-carousel-bend);
+    --meet: var(--glass-carousel-meet);
+    mask-image: linear-gradient(
+      to right,
+      transparent var(--bend),
+      black var(--meet),
+      black calc(100% - var(--meet)),
+      transparent calc(100% - var(--bend))
+    );
+  }
+}

@@ -1,0 +1,202 @@
+import { GlassLayer } from './layer.rk'
+import { mountToast, mountToastStack, toastOptics, toastTint, toastBlur } from '#toast-motion'
+import { GlassButton } from './buttons.rk'
+
+export type GlassToastKind 'info' | 'success' | 'warning' | 'error' | 'loading'
+
+export interface GlassToastData {
+  id number
+  title string
+  description string
+  kind GlassToastKind
+  actionLabel string
+  action ?func()
+  leaving bool
+}
+
+export store Toaster() {
+  public state entries GlassToastData[] = []
+  let nextId = 0
+  const timers Map<number, number> = new Map()
+
+  public func dismiss(id number) {
+    const timer = timers.get(id)
+    if timer != null {
+      window.clearTimeout(timer)
+      timers.delete(id)
+    }
+    if entries.some((entry) => entry.id == id && !entry.leaving) {
+      entries = entries.map((entry) => entry.id == id ? { ...entry, leaving: true } : entry)
+      window.setTimeout(() => { entries = entries.filter((entry) => entry.id != id) }, 150)
+    }
+  }
+
+  public func clear() {
+    const ids = entries.map((entry) => entry.id)
+    for id in ids {
+      dismiss(id)
+    }
+  }
+
+  func expire(id number, duration number) {
+    const timer = timers.get(id)
+    if timer != null {
+      window.clearTimeout(timer)
+      timers.delete(id)
+    }
+    if duration > 0 {
+      timers.set(id, window.setTimeout(() => { dismiss(id) }, duration))
+    }
+  }
+
+  public func add(title string, description string = '', kind GlassToastKind = 'info', duration number = 5000,
+    actionLabel string = '', action ?func() = null) number {
+    nextId++
+    const id = nextId
+    const toast GlassToastData = { id, title, description, kind, actionLabel, action, leaving: false }
+    entries = [toast, ...entries]
+    expire(id, kind == 'loading' ? 0 : duration)
+    return id
+  }
+
+  public func update(id number, title string, kind GlassToastKind, duration number = 5000) {
+    const exists = entries.some((entry) => entry.id == id && !entry.leaving)
+    if exists {
+      entries = entries.map((entry) => entry.id == id ? { ...entry, title, kind } : entry)
+      expire(id, kind == 'loading' ? 0 : duration)
+    }
+  }
+}
+
+export func createToaster() Toaster {
+  return Toaster()
+}
+
+const defaultToaster = createToaster()
+
+export func toast(title string, description string = '', kind GlassToastKind = 'info', duration number = 5000) number {
+  return defaultToaster.add(title, description, kind, duration)
+}
+
+export comp GlassToaster(
+  toaster Toaster = defaultToaster,
+  label string = 'Notifications',
+  side 'top' | 'bottom' = 'top',
+  align 'start' | 'center' | 'end' = 'end',
+  maxVisible number = 3,
+  closeLabel string = 'Dismiss',
+  lessLabel string = 'Show less',
+  clearLabel string = 'Clear',
+  expanded bool = false,
+  children Content,
+  ...attrs
+) {
+  ref stack
+  ref list
+  state listed = false
+  let startX = 0
+  let startY = 0
+  let restoring = false
+  derived live = toaster.entries.filter((entry) =>!entry.leaving).slice(0, Math.max(0, maxVisible))
+  derived visible = toaster.entries.filter((entry, index) =>(entry.leaving && index < maxVisible) || live.includes(entry))
+  derived open = expanded || (listed && visible.length > 1)
+  derived headed = open && live.length > 1
+
+  mount {
+    const dispose = mountToastStack(stack, list)
+    defer dispose()
+  }
+
+  effect {
+    if visible.length < 2 {
+      listed = false
+    }
+  }
+
+  func press(input MouseEvent) {
+    if !open && visible.length > 1 && input.target instanceof Element &&
+    input.target.closest('.lg-toast') != null && input.target.closest('button, a, input, textarea, select') == null &&
+    Math.hypot(input.clientX - startX, input.clientY - startY) <= 6 {
+      listed = true
+    }
+  }
+
+  func focus(target ?EventTarget) {
+    if !restoring && !open && visible.length > 1 && target instanceof Element && target.matches(':focus-visible') {
+      listed = true
+    }
+  }
+
+  func collapse() {
+    restoring = true
+    list.querySelector<HTMLElement>('.lg-toast:not([data-leaving]) .lg-toast-close')?.focus({ preventScroll: true })
+    listed = false
+    restoring = false
+  }
+
+  return <section ref={stack} class="lg-toaster" aria-label={label} data-glass-skip data-side={side} data-align={align}
+    data-listed={open ? '' : null} onPointerDown={startX = event.clientX; startY = event.clientY}
+    onClick={press(event)} onFocusIn={focus(event.target)} {...attrs}>
+    <div ref={list} class="lg-toast-list">
+      {for entry in visible with key entry.id {
+          <GlassToast kind={entry.kind} leaving={entry.leaving}
+            corner={<GlassToastClose label={closeLabel} onClick={toaster.dismiss(entry.id)} />}>
+            <div class="lg-toast-text" role={entry.kind == 'error' ? 'alert' : 'status'}>
+              <GlassToastTitle>{entry.title}</GlassToastTitle>
+              {if entry.description != '' { <GlassToastDescription>{entry.description}</GlassToastDescription> }}
+            </div>
+            {if entry.action != null {
+                <GlassToastAction onClick={entry.action?.(); toaster.dismiss(entry.id)}>{entry.actionLabel}</GlassToastAction>
+              }}
+          </GlassToast>
+        }}
+    </div>
+    <div class="lg-toast-head" data-shown={headed ? '' : null} inert={!headed ? '' : null} aria-hidden={!headed ? 'true' : null}>
+      <div class="lg-toast-head-row">
+        <span>{label}</span>
+        {if !expanded {
+            <GlassButton size="sm" tint={1} pull={false} aria-label={lessLabel} onClick={collapse()}>
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d={side == 'top' ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6'} />
+              </svg>
+            </GlassButton>
+          }}
+        <GlassButton size="sm" tint={1} pull={false} aria-label={clearLabel} onClick={toaster.clear()}>×</GlassButton>
+      </div>
+    </div>
+    {children}
+  </section>
+}
+
+export comp GlassToast(kind GlassToastKind = 'info', icon ?Content = null, leaving bool = false, corner ?Content = null, children Content, ...attrs) {
+  ref host
+
+  mount {
+    const dispose = mountToast(host)
+    defer dispose()
+  }
+
+  return <div ref={host} class="lg-toast lg-clear" data-glass-host data-kind={kind} data-leaving={leaving ? '' : null}
+    inert={leaving ? '' : null} aria-hidden={leaving ? 'true' : null} {...attrs}>
+    <GlassLayer swell={false} pull={false} tint={toastTint} blur={toastBlur} optics={toastOptics} />
+    <span class="lg-toast-shadow" aria-hidden="true"></span>
+    <div class="lg-toast-content"><div class="lg-toast-body">{icon}{children}</div></div>
+    {corner}
+  </div>
+}
+
+export comp GlassToastTitle(children Content, ...attrs) {
+  return <strong class="lg-toast-title" {...attrs}>{children}</strong>
+}
+
+export comp GlassToastDescription(children Content, ...attrs) {
+  return <p class="lg-overlay-description" {...attrs}>{children}</p>
+}
+
+export comp GlassToastAction(children Content, ...attrs) {
+  return <button type="button" class="lg-popup-action" {...attrs}>{children}</button>
+}
+
+export comp GlassToastClose(label string = 'Dismiss', ...attrs) {
+  return <button type="button" class="lg-toast-close" aria-label={label} {...attrs}>×</button>
+}

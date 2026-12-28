@@ -1,0 +1,115 @@
+{
+  "name": "liquid-glass-rook",
+  "version": "0.1.0",
+  "description": "Refracting Liquid Glass UI controls for Rook",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/QWERN-9876r/liquid-glass-rook.git",
+    "directory": "packages/liquid-glass-rook"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "rook": {
+    "markup": true
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/components/index.d.ts",
+      "default": "./dist/components/index.js"
+    },
+    "./index.rk": "./src/index.rk",
+    "./styles.css": "./src/styles.css",
+    "./sweep": {
+      "types": "./src/sweep.d.ts",
+      "default": "./dist/upstream/glass-sweep.js"
+    }
+  },
+  "files": [
+    "dist/components",
+    "dist/upstream/*.js",
+    "src",
+    "README.ru.md"
+  ],
+  "peerDependencies": {
+    "rooklang": "^1.0.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.61.1",
+    "@storybook/html-vite": "11.0.7",
+    "rooklang": "1.0.1",
+    "storybook": "11.0.7",
+    "typescript": "^6.0.3",
+    "vite": "^8.3.3"
+  },
+  "scripts": {
+    "vendor": "node scripts/vendor.mjs",
+    "build": "node scripts/vendor.mjs && rook build src --out-dir dist/components",
+    "prestorybook": "node scripts/storybook-manager.mjs",
+    "storybook": "npm run vendor && storybook dev -p 6006",
+    "prestorybook:build": "node scripts/storybook-manager.mjs",
+    "storybook:build": "npm run vendor && storybook build -o dist/storybook",
+    "test": "npm run storybook:build && playwright test",
+    "prepack": "npm run build"
+  },
+  "imports": {
+    "#carousel-motion": {
+      "types": "./src/carousel-motion.d.ts",
+      "default": "./dist/upstream/glass-carousel-motion.js"
+    },
+    "#toast-motion": {
+      "types": "./src/toast-motion.d.ts",
+      "default": "./dist/upstream/glass-toast-motion.js"
+    },
+    "#accordion-motion": {
+      "types": "./src/accordion-motion.d.ts",
+      "default": "./dist/upstream/glass-accordion-motion.js"
+    },
+    "#search-motion": {
+      "types": "./src/search-motion.d.ts",
+      "default": "./dist/upstream/glass-search-motion.js"
+    },
+    "#date-motion": {
+      "types": "./src/date-motion.d.ts",
+      "default": "./dist/upstream/glass-date-reel-motion.js"
+    },
+    "#switch-motion": {
+      "types": "./src/switch-motion.d.ts",
+      "default": "./dist/upstream/control-switch.js"
+    },
+    "#range-motion": {
+      "types": "./src/range-motion.d.ts",
+      "default": "./dist/upstream/control-rangeslider.js"
+    },
+    "#checkbox-motion": {
+      "types": "./src/checkbox-motion.d.ts",
+      "default": "./dist/upstream/control-checkbox.js"
+    },
+    "#popup-motion": {
+      "types": "./src/popup-motion.d.ts",
+      "default": "./dist/upstream/glass-popup-motion.js"
+    },
+    "#counter-motion": {
+      "types": "./src/counter-motion.d.ts",
+      "default": "./dist/upstream/glass-counter-motion.js"
+    },
+    "#slide-motion": {
+      "types": "./src/slide-motion.d.ts",
+      "default": "./dist/upstream/glass-slide-motion.js"
+    },
+    "#lens-motion": {
+      "types": "./src/lens-motion.d.ts",
+      "default": "./dist/upstream/glass-lens-motion.js"
+    },
+    "#renderer": {
+      "types": "./src/renderer.d.ts",
+      "default": "./dist/upstream/glass-layer.js"
+    },
+    "#sweep": {
+      "types": "./src/sweep.d.ts",
+      "default": "./dist/upstream/glass-sweep.js"
+    }
+  }
+}

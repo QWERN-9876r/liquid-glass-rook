@@ -1,0 +1,51 @@
+import { mountLayer, GLASS_CSS, GlassOptics, LayerHandle, LayerOptions } from '#renderer'
+
+export type GlassMaterial 'clear' | 'tinted'
+export type GlassDroplet 'none' | 'apart' | 'merged'
+export type GlassSize 'sm' | 'md' | 'lg' | 'xl'
+
+export comp GlassLayer(
+  material GlassMaterial = 'clear',
+  droplet GlassDroplet = 'none',
+  tint number = 0.6,
+  blur number = 0,
+  live bool = false,
+  swell bool = true,
+  pull bool = true,
+  pulse number = 0,
+  pulseHold ?number = null,
+  optics ?GlassOptics = null,
+  disabled bool = false,
+  backdrop ?string = null,
+  except ?string = null,
+  trigger ?string = null,
+  slack number = 0,
+) {
+  ref canvas
+  let renderer ?LayerHandle = null
+
+  mount {
+    ensureGlassStyles()
+    const options LayerOptions = { material, droplet, tint, blur, live, swell, pull, pulse, pulseHold, optics, disabled, backdrop, except, trigger, slack }
+    renderer = mountLayer(canvas, options)
+    defer {
+      renderer?.dispose()
+      renderer = null
+    }
+  }
+
+  effect {
+    renderer?.update({ material, droplet, tint, blur, live, swell, pull, pulse, pulseHold, optics, disabled, backdrop, except, trigger, slack })
+  }
+
+  return <canvas aria-hidden="true" class="lg-canvas" ref={canvas} />
+}
+
+export func ensureGlassStyles() {
+  if document.getElementById('liquid-glass-rook-engine') == null {
+    const css = document.createElement('style')
+    css.id = 'liquid-glass-rook-engine'
+    css.textContent = GLASS_CSS
+    document.head.append(css)
+  }
+}

@@ -1,0 +1,20 @@
+export interface GlassOption {
+  value string
+  label string
+  disabled?bool
+}
+
+export func selectedOption(options GlassOption[], value string) string {
+  let first = ''
+  for option in options {
+    if option.disabled != true {
+      if option.value == value {
+        return value
+      }
+      if first == '' {
+        first = option.value
+      }
+    }
+  }
+  return first
+}

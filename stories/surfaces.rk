@@ -1,0 +1,75 @@
+import { GlassBadge, GlassButton, GlassCard, GlassCounter, GlassLayer, GlassLink, GlassPopup } from '../src/index.rk'
+
+export func buttonStory() Element {
+  return <ButtonStory />
+}
+
+comp ButtonStory() {
+  state count = 0
+  return <div class="lg-story">
+    <div class="lg-story-row">
+      <GlassButton onClick={count++}>Save</GlassButton>
+      <GlassButton material="tinted" disabled>Archived</GlassButton>
+      <GlassLink href="#details">Details</GlassLink>
+    </div>
+    <output class="lg-story-result">Saved {count} times</output>
+  </div>
+}
+
+export func cardStory() Element {
+  return <CardStory />
+}
+
+comp CardStory() {
+  return <div class="lg-story">
+    <GlassCard>
+      <h2>Now playing</h2>
+      <p>Glass refracts the lines behind the card.</p>
+    </GlassCard>
+  </div>
+}
+
+export func badgeStory() Element {
+  return <BadgeStory />
+}
+
+comp BadgeStory() {
+  return <div class="lg-story"><GlassBadge>New</GlassBadge></div>
+}
+
+export func counterStory() Element {
+  return <CounterStory />
+}
+
+comp CounterStory() {
+  state count = 1
+  return <div class="lg-story lg-story-row">
+    <GlassCounter value={count} />
+    <GlassButton onClick={count++}>Increase</GlassButton>
+  </div>
+}
+
+export func layerStory() Element {
+  return <LayerStory />
+}
+
+comp LayerStory() {
+  return <div class="lg-story">
+    <div class="lg-card lg-clear" data-glass-host>
+      <GlassLayer swell={false} tint={0.75} blur={3} />
+      <p>Custom surface</p>
+    </div>
+  </div>
+}
+
+export func popupStory() Element {
+  return <PopupStory />
+}
+
+comp PopupStory() {
+  state open = false
+  return <div class="lg-story lg-story-stack">
+    <GlassButton onClick={open = !open}>Toggle details</GlassButton>
+    <GlassPopup open={open}>Additional details</GlassPopup>
+  </div>
+}

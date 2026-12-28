@@ -1,0 +1,257 @@
+@layer liquid-glass-rook {
+  .lg-dialog-root {
+    display: inline-block;
+  }
+  .lg-overlay {
+    display: inline-grid;
+    anchor-scope: --lg-overlay-trigger;
+    anchor-name: --lg-overlay-trigger;
+  }
+  .lg-popover {
+    position: fixed;
+    position-anchor: --lg-overlay-trigger;
+    position-area: bottom span-right;
+    position-try-fallbacks:
+      flip-block,
+      flip-inline,
+      flip-block flip-inline;
+    inset: auto;
+    margin: 6px;
+    overflow: visible;
+  }
+  .lg-overlay[data-align='center'] .lg-popover {
+    position-area: bottom;
+  }
+  .lg-overlay[data-align='end'] .lg-popover {
+    position-area: bottom span-left;
+  }
+  .lg-overlay[data-side='top'] .lg-popover {
+    position-area: top;
+  }
+  .lg-overlay[data-side='left'] .lg-popover {
+    position-area: left;
+  }
+  .lg-overlay[data-side='right'] .lg-popover {
+    position-area: right;
+  }
+  .lg-dialog,
+  .lg-popover,
+  .lg-popup,
+  .lg-search-popup,
+  .lg-toast,
+  .lg-accordion-item {
+    --lg-blur: 3px;
+    --lg-glass-fill: color-mix(in srgb, Canvas 86%, transparent);
+    padding: 12px;
+    border-radius: 20px;
+  }
+  .lg-popover,
+  .lg-popup {
+    min-width: min(13rem, 90vw);
+  }
+  .lg-dialog {
+    position: fixed;
+    max-width: min(28rem, calc(100vw - 32px));
+    max-height: calc(100dvh - 32px);
+    overflow: visible;
+    padding: 20px;
+  }
+  .lg-dialog {
+    --lg-dialog-arrival: linear(
+      0,
+      0.094,
+      0.303,
+      0.54,
+      0.752,
+      0.914,
+      1.02,
+      1.076,
+      1.094,
+      1.089,
+      1.07,
+      1.048,
+      1.027,
+      1.011,
+      1,
+      0.993,
+      0.991,
+      0.991,
+      0.993,
+      0.995,
+      1
+    );
+    --lg-dialog-exit: cubic-bezier(0.23, 1, 0.32, 1);
+    --lg-dialog-exit-scale: 0.97;
+    --lg-dialog-entry-scale: 0.92;
+    opacity: 0;
+    scale: var(--lg-dialog-exit-scale);
+    transition:
+      opacity 150ms var(--lg-dialog-exit),
+      scale 150ms var(--lg-dialog-exit),
+      display 150ms allow-discrete,
+      overlay 150ms allow-discrete;
+  }
+  .lg-dialog[open] {
+    opacity: 1;
+    scale: 1;
+    transition:
+      opacity 200ms ease-out,
+      scale 600ms var(--lg-dialog-arrival),
+      display 600ms allow-discrete,
+      overlay 600ms allow-discrete;
+  }
+  .lg-dialog::backdrop {
+    background: rgb(0 0 0 / 30%);
+    opacity: 0;
+    transition:
+      opacity 150ms ease-out,
+      display 150ms allow-discrete,
+      overlay 150ms allow-discrete;
+  }
+  .lg-dialog[open]::backdrop {
+    opacity: 1;
+    transition-duration: 200ms;
+  }
+  .lg-dialog[data-dim='false']::backdrop {
+    background: transparent;
+  }
+  @starting-style {
+    .lg-dialog[open] {
+      opacity: 0;
+      scale: var(--lg-dialog-entry-scale);
+    }
+    .lg-dialog[open]::backdrop {
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .lg-dialog {
+      --lg-dialog-entry-scale: 1;
+      --lg-dialog-exit-scale: 1;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .lg-popover {
+      opacity: 0;
+      transition:
+        opacity 180ms ease,
+        display 180ms allow-discrete,
+        overlay 180ms allow-discrete;
+    }
+    .lg-popover:popover-open {
+      opacity: 1;
+    }
+    @starting-style {
+      .lg-popover:popover-open {
+        opacity: 0;
+      }
+    }
+  }
+  .lg-popover[data-glass-popup]:not([data-glass-off]) {
+    border-color: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+    transition:
+      display 1800ms allow-discrete,
+      overlay 1800ms allow-discrete;
+  }
+  .lg-popover[data-glass-popup]:not([data-glass-off]):popover-open {
+    transition-duration: 0s;
+  }
+  .lg-popover[data-opening='morph'] {
+    width: min(18rem, calc(100vw - 1rem));
+    position-area: center;
+    position-try-fallbacks: bottom, top, right, left;
+    justify-self: center;
+    align-self: safe center;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .lg-popover[data-glass-popup]:not([data-glass-off]) {
+      transition: none;
+    }
+  }
+  .lg-dialog-content {
+    overflow: auto;
+    max-height: calc(100dvh - 74px);
+  }
+  .lg-overlay-title,
+  .lg-overlay-description {
+    margin: 0 0 0.6em;
+  }
+  .lg-overlay-title {
+    font-size: 1.1em;
+  }
+  .lg-overlay-description {
+    opacity: 0.8;
+  }
+  .lg-dialog-footer {
+    display: flex;
+    gap: 8px;
+    justify-content: end;
+    margin-top: 12px;
+  }
+  .lg-dialog-footer[data-stack='true'] {
+    flex-direction: column;
+  }
+  .lg-select .lg-popover {
+    min-width: 0;
+    width: anchor-size(width);
+    padding: 6px;
+  }
+  .lg-select-trigger {
+    justify-content: space-between;
+  }
+  .lg-select [role='option'][data-highlighted] {
+    background: color-mix(in srgb, currentColor 12%, transparent);
+  }
+  .lg-menu {
+    min-width: 170px;
+    padding: 6px;
+  }
+  .lg-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 8px 10px;
+    text-align: start;
+    border-radius: 8px;
+  }
+  .lg-menu-item:disabled {
+    opacity: 0.45;
+  }
+  .lg-menu-item[data-destructive='true'] {
+    color: #b62032;
+  }
+  .lg-menu-label {
+    opacity: 0.75;
+    padding: 6px 10px;
+    font-size: 0.8em;
+  }
+  .lg-menu-shortcut {
+    margin-inline-start: auto;
+    opacity: 0.7;
+  }
+  .lg-menu-separator {
+    color: inherit;
+    opacity: 0.25;
+  }
+  .lg-menu-subcontent {
+    padding-inline-start: 10px;
+  }
+  .lg-popup-action {
+    padding: 6px 12px;
+    border-radius: 999px;
+    color: inherit;
+    border: 1px solid #8885;
+    background: color-mix(in srgb, currentColor 7%, transparent);
+  }
+  .lg-solid,
+  .lg-destructive {
+    color: white;
+    background: #276ae5;
+  }
+  .lg-destructive {
+    background: #aa1d33;
+  }
+}

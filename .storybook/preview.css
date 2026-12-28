@@ -1,0 +1,57 @@
+#storybook-root {
+  box-sizing: border-box;
+  min-height: 100dvh;
+  display: grid;
+  place-items: start center;
+  padding: clamp(24px, 10vw, 100px) 20px;
+  color: #141622;
+  background:
+    repeating-linear-gradient(120deg, transparent 0 42px, #fff5 43px 45px, transparent 46px 86px),
+    radial-gradient(ellipse at 68% 30%, #a4e7e6, transparent 55%),
+    radial-gradient(ellipse at 28% 80%, #c4b8ff, transparent 68%), #e8e7fb;
+  font:
+    16px/1.45 system-ui,
+    sans-serif;
+  color-scheme: light;
+}
+.lg-story {
+  width: min(100%, 24rem);
+}
+.lg-story-stack {
+  display: grid;
+  gap: 12px;
+}
+.lg-story-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+.lg-story-result {
+  display: block;
+  margin-top: 12px;
+  color: #343650;
+}
+.lg-story .lg-tinted {
+  --glass-tint: #6150dd;
+}
+
+.lg-bend-demo {
+  box-sizing: border-box;
+  height: 130px;
+  display: grid;
+  place-items: center;
+  border-radius: 18px;
+  color: #161d43;
+  font-weight: 700;
+  background: repeating-linear-gradient(115deg, #99b9ff 0 14px, #e4eeff 14px 25px);
+}
+.lg-bend-orange {
+  background: repeating-linear-gradient(55deg, #ffa994 0 14px, #fff0dc 14px 25px);
+}
+
+@media (max-width: 600px) {
+  .lg-toast-stack-demo[data-side='top'] {
+    padding-top: 220px;
+  }
+}

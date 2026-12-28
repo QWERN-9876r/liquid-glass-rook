@@ -1,0 +1,75 @@
+@layer liquid-glass-rook {
+  .lg-date-reel {
+    display: grid;
+    gap: 8px;
+  }
+  .lg-date-wheels {
+    position: relative;
+    display: flex;
+    isolation: isolate;
+    max-width: 24rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .lg-date-band {
+    position: absolute;
+    z-index: 1;
+    inset-inline: 0;
+    top: 50%;
+    height: 36px;
+    translate: 0 -50%;
+    border-radius: 12px;
+    background: color-mix(in srgb, CanvasText 6%, transparent);
+    pointer-events: none;
+  }
+  .lg-date-wheel {
+    position: relative;
+    flex: 1;
+    height: calc(2 * 3.36 * 36px);
+    border-radius: 12px;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    font-size: 18px;
+  }
+  .lg-date-wheel[data-dragging] {
+    cursor: grabbing;
+  }
+  .lg-date-wheel[aria-disabled='true'] {
+    cursor: default;
+    opacity: 0.5;
+  }
+  .lg-date-wheel:focus-visible {
+    outline: 2px solid #3291ff;
+    outline-offset: -2px;
+  }
+  .lg-date-drum,
+  .lg-date-lens {
+    position: absolute;
+    inset: 0 8px;
+    color: #737373;
+    pointer-events: none;
+  }
+  .lg-date-lens {
+    z-index: 2;
+    top: 50%;
+    bottom: auto;
+    height: 36px;
+    overflow: hidden;
+    translate: 0 -50%;
+    color: CanvasText;
+    font-weight: 500;
+  }
+  .lg-date-drum > span,
+  .lg-date-lens > span {
+    position: absolute;
+    inset-inline: 0;
+    top: 50%;
+    height: 36px;
+    margin-top: -18px;
+    line-height: 36px;
+    text-align: center;
+    white-space: nowrap;
+    opacity: 0;
+    will-change: transform;
+  }
+}

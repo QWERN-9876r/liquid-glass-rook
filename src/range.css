@@ -1,0 +1,176 @@
+@layer liquid-glass-rook {
+  .lg-range-track {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .lg-range-track {
+    --lg-thumb-size: 22px;
+    --lg-thumb-center: calc(
+      var(--lg-thumb-size) / 2 + (100% - var(--lg-thumb-size)) * var(--lg-ratio, 0)
+    );
+    min-height: var(--lg-thumb-size);
+  }
+  .lg-range-track::before {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    block-size: 4px;
+    border-radius: 999px;
+    background: linear-gradient(
+      to right,
+      #337cff var(--lg-thumb-center),
+      color-mix(in srgb, CanvasText 22%, transparent) var(--lg-thumb-center)
+    );
+  }
+  .lg-range-track input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    appearance: none;
+    opacity: 0;
+    cursor: grab;
+    touch-action: pan-y;
+  }
+  .lg-range-track input::-webkit-slider-thumb {
+    appearance: none;
+    width: var(--lg-thumb-size);
+    height: var(--lg-thumb-size);
+  }
+  .lg-range-track input::-moz-range-thumb {
+    width: var(--lg-thumb-size);
+    height: var(--lg-thumb-size);
+    border: 0;
+  }
+  .lg-range-track:has(input:disabled) {
+    opacity: 0.6;
+  }
+  .lg-range-track input:disabled {
+    cursor: default;
+  }
+  .lg-range-glass {
+    position: absolute;
+    inset-inline-start: var(--lg-thumb-center);
+    width: var(--lg-thumb-size);
+    height: var(--lg-thumb-size);
+    translate: -50% 0;
+    border-radius: 50%;
+    pointer-events: none;
+  }
+}
+
+@layer liquid-glass-rook {
+  .lg-control-canvas {
+    position: absolute;
+    max-width: none;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+  }
+
+  .lg-control-canvas:dir(rtl) {
+    transform: scaleX(-1);
+  }
+
+  .lg-checkbox {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .lg-check-control,
+  .lg-switch-track {
+    position: relative;
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+  }
+
+  .lg-check-control {
+    width: var(--lg-check-size, 22px);
+    height: var(--lg-check-size, 22px);
+    border-radius: 30%;
+  }
+
+  .lg-switch-track {
+    width: 64px;
+    height: 28px;
+    border-radius: 999px;
+  }
+
+  .lg-checkbox input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .lg-switch input {
+    touch-action: none;
+  }
+
+  .lg-checkbox span:has(> input:focus-visible),
+  .lg-range-track:has(> input:focus-visible) {
+    outline: 2px solid #3291ff;
+    outline-offset: 3px;
+  }
+
+  .lg-checkbox span:has(> input:disabled) {
+    opacity: 0.4;
+  }
+
+  .lg-checkbox input:disabled {
+    cursor: not-allowed;
+  }
+
+  .lg-check-mark,
+  .lg-switch-knob {
+    display: inline-grid;
+    place-items: center;
+    background: white;
+  }
+
+  .lg-check-mark {
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+    color: #141622;
+    background: color-mix(in srgb, CanvasText 14%, Canvas);
+  }
+
+  .lg-check-control:has(input:checked) .lg-check-mark {
+    background: #347af3;
+    color: white;
+  }
+
+  .lg-switch-track:not([data-glass-control-ready]) {
+    background: color-mix(in srgb, CanvasText 23%, transparent);
+  }
+
+  .lg-switch-track:not([data-glass-control-ready]):has(input:checked) {
+    background: #347af3;
+  }
+
+  .lg-switch-knob {
+    position: absolute;
+    inset-inline-start: 4%;
+    width: 59.13%;
+    height: 85%;
+    border-radius: 999px;
+  }
+
+  .lg-switch-track:has(input:checked) .lg-switch-knob {
+    inset-inline-start: 37%;
+  }
+
+  [data-glass-control-ready] > :is(.lg-switch-knob, .lg-check-mark, .lg-range-glass),
+  .lg-range-track[data-glass-control-ready]::before {
+    opacity: 0;
+  }
+}

@@ -1,0 +1,197 @@
+import { GlassLayer, GlassMaterial, GlassSize } from './layer.rk'
+
+export comp GlassButton(
+  material GlassMaterial = 'clear',
+  size GlassSize = 'md',
+  icon ?Content = null,
+  iconPosition 'start' | 'end' = 'end',
+  tint number = 0.6,
+  pull bool = true,
+  disabled bool = false,
+  children Content,
+  ...attrs
+) {
+  derived appearance = 'lg-button lg-' + size + ' lg-' + material
+
+  return <button class={appearance} data-glass-host type="button" disabled={disabled} {...attrs}>
+    <GlassLayer material={material} tint={tint} pull={pull} />
+    {iconPosition == 'start' ? icon : null}
+    {children}
+    {iconPosition == 'end' ? icon : null}
+  </button>
+}
+
+export comp GlassLink(href string, material GlassMaterial = 'clear', size GlassSize = 'md', children Content, ...attrs) {
+  return <a class={'lg-button lg-' + size + ' lg-' + material} data-glass-host href={href} {...attrs}>
+    <GlassLayer material={material} />
+    {children}
+  </a>
+}
+
+export type ActionStatus 'idle' | 'pending' | 'success' | 'error'
+
+export comp GlassActionButton(
+  onAction func() Promise<void>,
+  pendingLabel string = 'Working…',
+  successLabel string = 'Done',
+  errorLabel string = 'Try again',
+  resetAfter number = 0,
+  size GlassSize = 'md',
+  material GlassMaterial = 'clear',
+  disabled bool = false,
+  children Content,
+  ...attrs
+) {
+  ref labelBox
+  ref labelText
+  state status ActionStatus = 'idle'
+  state touched = false
+  state landed = 0
+  derived apart = status == 'idle' || status == 'error'
+  derived message = status == 'pending' ? pendingLabel : status == 'success' ? successLabel : status == 'error' ? errorLabel : ''
+  let timer number = 0
+  let active = true
+
+  mount {
+    const resize = new ResizeObserver(() => {
+        labelBox.style.width = String(labelText.offsetWidth) + 'px'
+      })
+    resize.observe(labelText)
+    defer {
+      active = false
+      window.clearTimeout(timer)
+      resize.disconnect()
+    }
+  }
+
+  async func act() {
+    if disabled || status == 'pending' || status == 'success' {
+      return
+    }
+
+    touched = true
+    status = 'pending'
+    try {
+      await onAction()
+      if active {
+        status = 'success'
+        landed++
+        if resetAfter > 0 {
+          timer = window.setTimeout(() => { status = 'idle' }, resetAfter)
+        }
+      }
+    } catch {
+      if active {
+        status = 'error'
+      }
+    }
+  }
+
+  return <button class={'lg-button lg-action lg-' + size + ' lg-' + material} type="button" data-glass-host
+    data-glass-tempo="quick" data-state={status} data-apart={apart ? '' : null}
+    disabled={disabled} aria-disabled={status == 'pending' || status == 'success' ? 'true' : null} aria-busy={status == 'pending' ? 'true' : 'false'} onClick={act()} {...attrs}>
+    <GlassLayer material={material} droplet={apart ? 'apart' : 'merged'} pulse={landed}
+      pulseHold={Math.max(0.54, 0.25 + 0.01 * Math.max(0, Array.from(successLabel).length - 1)) + 0.6} />
+    <span ref={labelBox} class="lg-action-label" aria-live="polite">
+      <span ref={labelText} class="lg-action-text">
+        {for phase in[status] with key phase {
+            <span>
+              {if phase == 'idle' {
+                  <span data-glass-in={touched ? '' : null}>{children}</span>
+                } else {
+                  <span aria-label={message}>
+                    {for index, char in Array.from(message) {
+                        <span aria-hidden="true" data-glass-letter style={'--glass-c: ' + String(index)}>{char}</span>
+                      }}
+                  </span>
+                }}
+            </span>
+          }}
+      </span>
+    </span>
+    <span class="lg-action-spacer" aria-hidden="true"></span>
+    <span class="lg-action-drop" data-glass-drop aria-hidden="true">
+      {for phase in[status] with key phase {
+          <span data-glass-in={touched ? '' : null}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width={apart ? '2' : '2.5'}
+              data-glass-spin={phase == 'pending' ? '' : null}>
+              {if phase == 'pending' {
+                  <path d="M21 12a9 9 0 1 1-6.22-8.56" />
+                } else if phase == 'success' {
+                  <path data-glass-draw d="M4.5 12.75l6 6 9-13.5" />
+                } else {
+                  <path d="M4 12h14m-7-7 7 7-7 7" />
+                }}
+            </svg>
+          </span>
+        }}
+    </span>
+  </button>
+}
+
+export comp GlassButtonGroup(
+  label string,
+  orientation 'horizontal' | 'vertical' = 'horizontal',
+  size GlassSize = 'md',
+  material GlassMaterial = 'tinted',
+  disabled bool = false,
+  children Content,
+  ...attrs
+) {
+  ref group
+
+  func rove(preferred ?EventTarget) {
+    const items = Array.from(group.querySelectorAll<HTMLButtonElement>('button'))
+    const chosen = items.findIndex((item) => item == preferred && !item.matches(':disabled'))
+    const active = chosen >= 0 ? chosen : items.findIndex((item) => item.tabIndex == 0 && !item.matches(':disabled'))
+    const first = items.findIndex((item) =>!item.matches(':disabled'))
+    const stop = active >= 0 ? active : first
+
+    for at, item in items {
+      item.tabIndex = at == stop ? 0 : -1
+    }
+  }
+
+  mount {
+    rove(null)
+    const changes = new MutationObserver(() => rove(null))
+    changes.observe(group, { subtree: true, childList: true, attributes: true, attributeFilter:['disabled'] })
+    defer changes.disconnect()
+  }
+
+  func navigate(keyboard KeyboardEvent) {
+    const items = Array.from(group.querySelectorAll<HTMLButtonElement>('button:not(:disabled)'))
+    const target = keyboard.target
+    const index = items.findIndex((item) => item == target)
+    const previous = orientation == 'horizontal' ? 'ArrowLeft' : 'ArrowUp'
+    const next = orientation == 'horizontal' ? 'ArrowRight' : 'ArrowDown'
+
+    if index < 0 || (keyboard.key != previous && keyboard.key != next && keyboard.key != 'Home' && keyboard.key != 'End') {
+      return
+    }
+
+    keyboard.preventDefault()
+    const offset = keyboard.key == previous ? -1 : 1
+    const at = keyboard.key == 'Home' ? 0 : keyboard.key == 'End' ? items.length - 1 : (index + offset + items.length) % items.length
+
+    items[at]?.focus()
+  }
+
+  return <fieldset class={'lg-toolbar lg-' + size + ' lg-' + material} ref={group} data-glass-host role="toolbar"
+    aria-label={label} aria-orientation={orientation} disabled={disabled} onKeyDown={navigate(event)} onFocusIn={rove(event.target)} {...attrs}>
+    <GlassLayer material={material} />
+    {children}
+  </fieldset>
+}
+
+export comp GlassButtonGroupItem(children Content, ...attrs) {
+  return <button class="lg-toolbar-item" type="button" {...attrs}>{children}</button>
+}
+
+export comp GlassButtonGroupSeparator() {
+  return <span class="lg-toolbar-separator" role="separator" />
+}
+
+export comp GlassButtonGroupText(children Content) {
+  return <span class="lg-toolbar-text">{children}</span>
+}

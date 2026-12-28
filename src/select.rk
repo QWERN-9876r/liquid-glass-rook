@@ -1,0 +1,110 @@
+import { glassId } from './ids.rk'
+import { ensureGlassStyles } from './layer.rk'
+import { GlassOption, selectedOption } from './options.rk'
+import { mountPopup } from '#popup-motion'
+
+export comp GlassSelect(
+  label string,
+  options GlassOption[],
+  bind value string = '',
+  onValueChange ?func(string) = null,
+  placeholder string = '',
+  disabled bool = false,
+  ...attrs
+) {
+  ref control
+  ref trigger
+  ref anchor
+  ref panel
+  ref surface
+  ref hold
+  ref shadow
+  state opened = false
+  state active = ''
+  const popupId = glassId()
+  derived caption = options.find((option) => option.value == value)?.label ?? placeholder
+
+  mount {
+    ensureGlassStyles()
+    const dispose = mountPopup(anchor, surface, hold, shadow, 'stretch', 'top', true)
+    defer dispose()
+  }
+
+  func change() {
+    value = control.value
+    onValueChange?.(value)
+  }
+
+  func choose(next string) {
+    if next != value {
+      control.value = next
+      change()
+    }
+    panel.hidePopover()
+    trigger.focus()
+  }
+
+  func toggle() {
+    opened = panel.matches(':popover-open')
+    if opened {
+      active = selectedOption(options, value)
+    }
+  }
+
+  func keyboard(input KeyboardEvent) {
+    if input.key == 'ArrowDown' || input.key == 'ArrowUp' || input.key == 'Home' || input.key == 'End' {
+      const available = options.filter((option) => option.disabled != true)
+      if available.length == 0 {
+        return
+      }
+
+      input.preventDefault()
+      if !opened {
+        panel.showPopover()
+        toggle()
+        return
+      }
+
+      const at = available.findIndex((option) => option.value == active)
+      const next = input.key == 'Home' ? 0 : input.key == 'End' ? available.length - 1 :
+      (at + available.length + (input.key == 'ArrowDown' ? 1 : -1)) % available.length
+      active = available[next].value
+    } else if opened && (input.key == 'Enter' || input.key == ' ') && active != '' {
+      input.preventDefault()
+      choose(active)
+    }
+  }
+
+  return <div class="lg-field">
+    <label for={popupId + '-trigger'}>{label}</label>
+    <div class="lg-overlay lg-select">
+      <button ref={trigger} id={popupId + '-trigger'} type="button" class="lg-button lg-md lg-clear lg-select-trigger"
+        data-glass-host role="combobox" aria-label={label} aria-haspopup="listbox" aria-controls={popupId}
+        aria-expanded="false" disabled={disabled} onClick={panel.togglePopover()} onKeyDown={keyboard(event)}>
+        <canvas ref={anchor} class="lg-canvas" aria-hidden="true" />
+        <span>{caption}</span>
+        <span aria-hidden="true">⌄</span>
+      </button>
+      <div ref={panel} popover="auto" class="lg-popover lg-clear" data-glass-host data-glass-popup data-glass-skip
+        data-opening="stretch" onToggle={toggle()}>
+        <canvas ref={surface} class="lg-canvas" aria-hidden="true" />
+        <span ref={hold} data-glass-hold aria-hidden="true"></span>
+        <span ref={shadow} data-glass-card-shadow aria-hidden="true"></span>
+        <div id={popupId} role="listbox" aria-label={label}>
+          {for at, option in options with key option.value {
+              <button type="button" role="option" class="lg-menu-item" aria-selected={value == option.value}
+                disabled={option.disabled ?? false} data-highlighted={active == option.value ? '' : null}
+                tabindex={-1} style={'--glass-i: ' + String(at)}
+                onMouseDown={event.preventDefault()} onClick={choose(option.value)}>{option.label}</button>
+            }}
+        </div>
+      </div>
+      <select ref={control} hidden aria-hidden="true" tabindex={-1} disabled={disabled} onChange={change()} {...attrs}>
+        {if placeholder != '' { <option value="" disabled selected={value == ''}>{placeholder}</option> }}
+        {for option in options with key option.value {
+            <option value={option.value} disabled={option.disabled ?? false} selected={value == option.value}>{option.label}</option>
+          }}
+      </select>
+    </div>
+  </div>
+}
