@@ -89,6 +89,7 @@ export comp GlassSlideToConfirm(
   return <div ref={track} class={'lg-confirm lg-' + size} role="slider" tabindex={disabled ? -1 : 0}
     aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext={announcement == '' ? null : announcement}
     aria-busy={status == 'pending'} aria-disabled={disabled || status != 'idle' ? 'true' : null}
+    onSelectStart={event.preventDefault()}
     data-glass-host data-state={status} data-disabled={disabled ? '' : null}
     data-mirror={mirror ? '' : null} data-bare={!fill ? '' : null} {...attrs}>
     <canvas ref={canvas} class="lg-motion-canvas" aria-hidden="true" />

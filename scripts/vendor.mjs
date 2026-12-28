@@ -297,6 +297,31 @@ function popupModule(source) {
       'import { GlassStyles, whenSettled, type GlassOptics }',
       'import { whenSettled, type GlassOptics }',
     )
+    // The menu and its trigger share one lens while joined. A rectangular cut between
+    // two canvases can expose the edge of the moving glass, especially on fractional pixels.
+    .replace(
+      'const onPanel = !!morph',
+      'const onPanel = (!!morph || (content?.querySelector("[data-glass-caption]") && !grows && (!card || joined)))',
+    )
+    .replace('s.parted || s.morph ?', 's.parted || s.onPanel || s.morph ?')
+    .replace(
+      'const list = listOf()\n    set(host,',
+      `const list = listOf()
+    const caption = content?.querySelector<HTMLElement>('[data-glass-caption]')
+    if (caption && host) {
+      const visible = s.onPanel
+      caption.style.display = visible ? 'block' : 'none'
+      if (visible) {
+        const style = getComputedStyle(host)
+        caption.style.font = style.font
+        caption.style.color = style.color
+        caption.style.left = (s.a.left + s.a.width / 2) + 'px'
+        caption.style.top = (s.a.top + s.a.height / 2 + s.sway.y) + 'px'
+        caption.style.scale = (s.sc * s.stretch.x * s.sway.sx) + ' ' + (s.sc * s.stretch.y * s.sway.sy)
+      }
+    }
+    set(host,`,
+    )
     .replace(
       'const release = () => holdEl?.getAnimations().forEach((a) => a.finish())',
       'const release = () => {\n    holdEl?.getAnimations().forEach((a) => a.finish())\n    if (content?.hasAttribute("data-ending-style")) finishClose(content)\n  }',

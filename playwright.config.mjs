@@ -19,6 +19,11 @@ export default defineConfig({
       use: { channel: env.LIQUID_GLASS_CHROME_CHANNEL },
     },
     {
+      name: 'webkit',
+      testMatch: '**/selection.e2e.mjs',
+      use: { browserName: 'webkit', launchOptions: {} },
+    },
+    {
       name: 'visual',
       testMatch: '**/*.visual.mjs',
       workers: 1,

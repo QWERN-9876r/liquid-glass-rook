@@ -65,13 +65,13 @@ From this package directory:
 
 ```sh
 npm ci
-npx playwright install chromium
+npx playwright install chromium webkit
 npm run storybook
 npm test
 npm run build
 ```
 
-`npm run storybook:build` writes the static catalog to `dist/storybook`. The tests use that catalog and cover keyboard interactions, form behavior, async state, WebGL drawing and CSS fallback.
+`npm run storybook:build` writes the static catalog to `dist/storybook`. The tests use that catalog and cover keyboard interactions, form behavior, async state, WebGL drawing and CSS fallback. Run `npm test -- --project webkit` to check text selection during dragging and editing in WebKit.
 
 The visual suite compares every story at widths of 375, 768 and 1440 pixels. It also checks states such as open dialogs, search results and completed actions. Reference PNGs are kept in `tests/visual-reference` separately for macOS and Linux. The visual suite uses Playwright's pinned Chromium with software WebGL. Use `npm test -- --project visual` for screenshots only or `npm test -- --project interactions` for interaction tests only.
 

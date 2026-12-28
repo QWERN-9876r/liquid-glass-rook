@@ -211,7 +211,25 @@ test('menu moves focus, toggles choices and runs a submenu command', async ({ pa
     'aria-checked',
     'true',
   )
-  await page.getByText('Export', { exact: true }).click()
+
+  const exportRow = page.getByText('Export', { exact: true })
+
+  await exportRow.press('Enter')
+  await expect(exportRow).toBeFocused()
+  await expect(page.getByRole('menuitem', { name: 'PDF' })).toBeVisible()
+  await expect
+    .poll(() =>
+      exportRow.evaluate((row) => {
+        const panel = row.closest('.lg-menu').getBoundingClientRect()
+        const box = row.getBoundingClientRect()
+        const style = globalThis.getComputedStyle(row)
+        const outline =
+          Number.parseFloat(style.outlineWidth) + Number.parseFloat(style.outlineOffset)
+
+        return Math.min(box.left - panel.left, panel.right - box.right) - outline
+      }),
+    )
+    .toBeGreaterThanOrEqual(0)
   await page.getByRole('menuitem', { name: 'PDF' }).click()
   await expect(page.getByRole('menu')).toBeHidden()
   await expect(page.locator('.lg-story-result')).toHaveText('PDF')

@@ -148,6 +148,7 @@
     }
   }
   .lg-popover[data-glass-popup]:not([data-glass-off]) {
+    opacity: 1;
     border-color: transparent;
     box-shadow: none;
     backdrop-filter: none;
@@ -198,8 +199,19 @@
     width: anchor-size(width);
     padding: 6px;
   }
-  .lg-select-trigger {
+  .lg-button.lg-select-trigger {
     justify-content: space-between;
+    min-inline-size: 0;
+    padding-inline-end: 16px;
+  }
+  .lg-select-trigger .lg-select-caption {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .lg-button.lg-select-trigger svg {
+    width: 16px;
+    height: 16px;
   }
   .lg-select [role='option'][data-highlighted] {
     background: color-mix(in srgb, currentColor 12%, transparent);
@@ -209,6 +221,7 @@
     padding: 6px;
   }
   .lg-menu-item {
+    box-sizing: border-box;
     display: flex;
     align-items: center;
     gap: 12px;
@@ -216,6 +229,9 @@
     padding: 8px 10px;
     text-align: start;
     border-radius: 8px;
+  }
+  .lg-menu .lg-menu-item:focus-visible {
+    outline-offset: 2px;
   }
   .lg-menu-item:disabled {
     opacity: 0.45;
@@ -232,7 +248,15 @@
     margin-inline-start: auto;
     opacity: 0.7;
   }
+  .lg-menu [data-glass-caption] {
+    display: none;
+    position: fixed;
+    pointer-events: none;
+    white-space: nowrap;
+    translate: -50% -50%;
+  }
   .lg-menu-separator {
+    --glass-base: 0.25;
     color: inherit;
     opacity: 0.25;
   }

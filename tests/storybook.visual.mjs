@@ -100,6 +100,8 @@ const states = [
     async (page) => {
       await page.getByRole('button', { name: 'Save' }).press('Enter')
       await expect(page.locator('.lg-action')).toHaveAttribute('data-state', 'success')
+      await expect(page.locator('[data-glass-letter]').last()).toHaveCSS('opacity', '1')
+      await expect(page.locator('.lg-action-drop > span')).toHaveCSS('opacity', '1')
     },
   ],
   [
@@ -134,6 +136,18 @@ const states = [
 
       await slider.press('End')
       await expect(slider).toHaveValue('100')
+    },
+  ],
+  [
+    'controls--select',
+    'selected',
+    async (page) => {
+      const trigger = page.getByRole('combobox', { name: 'Period' })
+
+      await trigger.press('Enter')
+      await page.getByRole('option', { name: 'Week' }).click()
+      await expect(trigger).toHaveText('Week')
+      await expect(page.locator('.lg-select .lg-popover')).toBeHidden()
     },
   ],
   [
@@ -195,6 +209,17 @@ const states = [
     async (page) => {
       await page.getByRole('button', { name: 'Options' }).press('Enter')
       await expect(page.getByRole('menu')).toBeVisible()
+    },
+  ],
+  [
+    'overlays--menu',
+    'export-expanded',
+    async (page) => {
+      await page.getByRole('button', { name: 'Options' }).press('Enter')
+      await expect(page.getByRole('menu')).toHaveCSS('opacity', '1')
+      await expect(page.getByRole('menuitemcheckbox', { name: 'Grid' })).toBeFocused()
+      await page.getByText('Export', { exact: true }).press('Enter')
+      await expect(page.getByRole('menuitem', { name: 'PDF' })).toBeVisible()
     },
   ],
   [
@@ -320,6 +345,7 @@ for (const [story, state, interact] of states) {
       story.startsWith('overlays--') ||
       story === 'collections--toaster' ||
       story === 'collections--toast-stack' ||
+      story === 'controls--select' ||
       story === 'controls--action-button' ||
       story === 'controls--failed-action'
     ) {

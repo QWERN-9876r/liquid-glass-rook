@@ -26,6 +26,7 @@
     font-size: var(--lg-text);
     font-weight: 500;
     white-space: nowrap;
+    -webkit-user-select: none;
     user-select: none;
     -webkit-tap-highlight-color: transparent;
   }

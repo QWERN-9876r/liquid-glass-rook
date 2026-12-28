@@ -36,6 +36,16 @@
   .lg-clear[data-glass-tone='light'] {
     color: #141622;
   }
+  /* WebKit can select the full backing canvas, including its padding for shadows. */
+  .lg-canvas,
+  .lg-control-canvas,
+  .lg-motion-canvas,
+  [data-glass-carousel-glass],
+  .lg-range-track,
+  .lg-checkbox {
+    -webkit-user-select: none;
+    user-select: none;
+  }
   .lg-canvas {
     position: absolute;
     z-index: -1;
@@ -67,6 +77,8 @@
   :where(.lg-button, .lg-tab, .lg-menu-item, .lg-popup-action, .lg-toolbar-item, .lg-toast-close) {
     font: inherit;
     cursor: pointer;
+    -webkit-user-select: none;
+    user-select: none;
     -webkit-tap-highlight-color: transparent;
   }
   :where(
@@ -98,7 +110,6 @@
     font-weight: 600;
     text-decoration: none;
     white-space: nowrap;
-    user-select: none;
   }
   .lg-button svg {
     width: 1.2em;

@@ -28,6 +28,7 @@
     border-radius: 12px;
     cursor: grab;
     touch-action: none;
+    -webkit-user-select: none;
     user-select: none;
     font-size: 18px;
   }

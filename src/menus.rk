@@ -56,6 +56,7 @@ export comp GlassMenu(
       <canvas ref={surface} class="lg-canvas" aria-hidden="true" />
       <span ref={hold} data-glass-hold aria-hidden="true"></span>
       <span ref={shadow} data-glass-card-shadow aria-hidden="true"></span>
+      <span data-glass-caption aria-hidden="true">{label}</span>
       <div role="menu" aria-label={label}>{children}</div>
     </div>
   </div>
@@ -100,7 +101,7 @@ export comp GlassMenuCheckboxItem(bind checked bool = false, onCheckedChange ?fu
     onCheckedChange?.(checked)
   }
 
-  return <button type="button" class="lg-menu-item" role="menuitemcheckbox" aria-checked={checked ? 'true' : 'false'}
+  return <button type="button" class="lg-menu-item" role="menuitemcheckbox" data-glass-item aria-checked={checked ? 'true' : 'false'}
     tabindex={-1} onClick={choose()} {...attrs}>
     <span aria-hidden="true">{checked ? '✓' : ' '}</span>{children}
   </button>
@@ -116,7 +117,7 @@ export comp GlassMenuRadioItem(value string, bind selected string = '', onValueC
     onValueChange?.(value)
   }
 
-  return <button type="button" class="lg-menu-item" role="menuitemradio" aria-checked={value == selected ? 'true' : 'false'}
+  return <button type="button" class="lg-menu-item" role="menuitemradio" data-glass-item aria-checked={value == selected ? 'true' : 'false'}
     tabindex={-1} onClick={choose()} {...attrs}>
     <span aria-hidden="true">{value == selected ? '●' : '○'}</span>{children}
   </button>
@@ -135,7 +136,7 @@ export comp GlassMenuShortcut(children Content, ...attrs) {
 }
 
 export comp GlassMenuSeparator() {
-  return <hr class="lg-menu-separator" role="separator" />
+  return <hr class="lg-menu-separator" role="separator" data-glass-item />
 }
 
 export comp GlassMenuSub(children Content, ...attrs) {

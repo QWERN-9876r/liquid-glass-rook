@@ -65,13 +65,13 @@ document.body.append(<App />)
 
 ```sh
 npm ci
-npx playwright install chromium
+npx playwright install chromium webkit
 npm run storybook
 npm test
 npm run build
 ```
 
-Команда `npm run storybook:build` записывает статический каталог в `dist/storybook`. Тесты запускаются на этом каталоге и проверяют клавиатуру, формы, асинхронные состояния, отрисовку WebGL и резервный вид на CSS.
+Команда `npm run storybook:build` записывает статический каталог в `dist/storybook`. Тесты запускаются на этом каталоге и проверяют клавиатуру, формы, асинхронные состояния, отрисовку WebGL и резервный вид на CSS. Команда `npm test -- --project webkit` проверяет выделение текста при перетаскивании и редактировании в WebKit.
 
 Визуальные тесты сравнивают каждую историю при ширине 375, 768 и 1440 пикселей. Они также проверяют отдельные состояния, например открытый диалог, результаты поиска и завершённое действие. Эталонные PNG хранятся в `tests/visual-reference` отдельно для macOS и Linux. Для сравнения используется закреплённая в Playwright версия Chromium с программным WebGL. Команда `npm test -- --project visual` запускает сравнение скриншотов, а `npm test -- --project interactions` проверяет взаимодействия.
 
